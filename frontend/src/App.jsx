@@ -10,14 +10,25 @@ import Learn from './components/Learn';
 import DashboardPage from './components/DashboardPage';
 import HistoryPage from './components/HistoryPage';
 import LearnPage from './components/LearnPage';
-import { API_BASE_URL, TAB_CONFIG, scanFileWithApi, scanWithApi } from './utils/analyzer';
+import CommunityPage from './components/CommunityPage';
+import {
+  API_BASE_URL,
+  TAB_CONFIG,
+  scanFileWithApi,
+  scanScreenshotWithApi,
+  scanVoiceAudioWithApi,
+  scanWithApi,
+} from './utils/analyzer';
 import {
   clearOwnScans,
+  deleteCommunityReport,
   deleteOwnScan,
+  fetchCommunityReports,
   fetchOwnScans,
   fetchProfile,
   isSupabaseConfigured,
   saveScanWithIndicators,
+  submitCommunityReport,
   submitScanFeedback,
   supabase,
   updateProfileSettings,
@@ -29,11 +40,12 @@ export default function App() {
   const [inputText, setInputText] = useState('');
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
+  const [communityReports, setCommunityReports] = useState([]);
   const [isDark, setIsDark] = useState(false);
   const [language, setLanguage] = useState('en');
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState('');
-  const [exampleIdx, setExampleIdx] = useState({ msg: 0, web: 0, mail: 0, offer: 0 });
+  const [exampleIdx, setExampleIdx] = useState({ msg: 0, web: 0, mail: 0, offer: 0, voice: 0 });
 
   // Supabase Auth & Privacy state
   const [user, setUser] = useState(null);
@@ -49,6 +61,10 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return undefined;
+
+    fetchCommunityReports()
+      .then((rows) => setCommunityReports(rows))
+      .catch(() => {});
 
     const loadUserContext = async (sessionUser) => {
       if (!sessionUser) {
@@ -84,6 +100,38 @@ export default function App() {
     return () => listener?.subscription?.unsubscribe();
   }, []);
 
+  const recordAnalysisOutcome = async (analysis, tabToRecord, { skipHistory = false } = {}) => {
+    let savedRow = null;
+
+    if (!skipHistory && user && !dontSaveScans) {
+      try {
+        savedRow = await saveScanWithIndicators(user.id, analysis, retentionDays);
+      } catch {
+        // Ignore privacy trigger / offline failure
+      }
+    }
+
+    setResult({ ...analysis, dbScanId: savedRow?.id || null });
+
+    if (!skipHistory) {
+      const textVal = analysis.fullText || '';
+      const entry = {
+        id: savedRow?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        dbId: savedRow?.id || null,
+        tab: tabToRecord,
+        tabLabel: TAB_CONFIG[tabToRecord].shortLabel,
+        score: analysis.score,
+        level: analysis.level,
+        category: analysis.category,
+        fullText: textVal,
+        snippet: textVal.length > 64 ? `${textVal.slice(0, 64)}…` : textVal,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        savedToCloud: Boolean(savedRow?.id),
+      };
+      setHistory((prev) => [entry, ...prev].slice(0, 50));
+    }
+  };
+
   const runAnalysis = async (textToScan, tabToScan, { skipHistory = false, langOverride } = {}) => {
     const trimmed = textToScan.trim();
     if (!trimmed) {
@@ -97,38 +145,7 @@ export default function App() {
 
     try {
       const analysis = await scanWithApi(trimmed, tabToScan, activeLang);
-      let savedRow = null;
-
-      if (!skipHistory && user && !dontSaveScans) {
-        try {
-          savedRow = await saveScanWithIndicators(user.id, analysis, retentionDays);
-        } catch {
-          // If privacy trigger rejects or offline, still show scan result locally
-        }
-      }
-
-      const enrichedResult = {
-        ...analysis,
-        dbScanId: savedRow?.id || null,
-      };
-      setResult(enrichedResult);
-
-      if (!skipHistory) {
-        const entry = {
-          id: savedRow?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          dbId: savedRow?.id || null,
-          tab: tabToScan,
-          tabLabel: TAB_CONFIG[tabToScan].shortLabel,
-          score: analysis.score,
-          level: analysis.level,
-          category: analysis.category,
-          fullText: trimmed,
-          snippet: trimmed.length > 64 ? `${trimmed.slice(0, 64)}…` : trimmed,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          savedToCloud: Boolean(savedRow?.id),
-        };
-        setHistory((prev) => [entry, ...prev].slice(0, 50));
-      }
+      await recordAnalysisOutcome(analysis, tabToScan, { skipHistory });
     } catch (err) {
       setResult(null);
       setApiError(
@@ -139,38 +156,16 @@ export default function App() {
     }
   };
 
-  const handleUploadFile = async (file) => {
+  const handleUploadAction = async (asyncScanFn, tabOverride) => {
     setIsLoading(true);
     setApiError('');
     try {
-      const analysis = await scanFileWithApi(file, activeTab, language);
-      setInputText(analysis.fullText || '');
-      let savedRow = null;
-      if (user && !dontSaveScans) {
-        try {
-          savedRow = await saveScanWithIndicators(user.id, analysis, retentionDays);
-        } catch {
-          // Ignore privacy trigger/offline save failure
-        }
-      }
-      setResult({ ...analysis, dbScanId: savedRow?.id || null });
-      const entry = {
-        id: savedRow?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        dbId: savedRow?.id || null,
-        tab: activeTab,
-        tabLabel: TAB_CONFIG[activeTab].shortLabel,
-        score: analysis.score,
-        level: analysis.level,
-        category: analysis.category,
-        fullText: analysis.fullText,
-        snippet: analysis.fullText.length > 64 ? `${analysis.fullText.slice(0, 64)}…` : analysis.fullText,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        savedToCloud: Boolean(savedRow?.id),
-      };
-      setHistory((prev) => [entry, ...prev].slice(0, 50));
+      const analysis = await asyncScanFn();
+      if (analysis.fullText) setInputText(analysis.fullText);
+      await recordAnalysisOutcome(analysis, tabOverride || activeTab);
     } catch (err) {
       setResult(null);
-      setApiError(err.message || 'Upload failed.');
+      setApiError(err.message || 'Upload scan failed.');
     } finally {
       setIsLoading(false);
     }
@@ -242,7 +237,7 @@ export default function App() {
       try {
         await updateProfileSettings(user.id, { dont_save_scans: checked });
       } catch {
-        // Keep local toggle active even if offline
+        // Keep local toggle active
       }
     }
   };
@@ -292,6 +287,16 @@ export default function App() {
     await submitScanFeedback(user.id, result?.dbScanId || null, verdict, comment);
   };
 
+  const handleSubmitCommunityReport = async (payload) => {
+    const created = await submitCommunityReport(user?.id, payload);
+    setCommunityReports((prev) => [created, ...prev]);
+  };
+
+  const handleDeleteCommunityReport = async (reportId) => {
+    await deleteCommunityReport(reportId);
+    setCommunityReports((prev) => prev.filter((r) => r.id !== reportId));
+  };
+
   return (
     <div className="min-h-screen flex flex-col lg:grid lg:grid-cols-[248px_1fr]">
       <Sidebar
@@ -332,7 +337,11 @@ export default function App() {
                   onChange={setInputText}
                   onClear={handleClear}
                   onSubmit={() => runAnalysis(inputText, activeTab)}
-                  onUploadFile={handleUploadFile}
+                  onUploadFile={(file) => handleUploadAction(() => scanFileWithApi(file, activeTab, language))}
+                  onUploadScreenshot={(file) =>
+                    handleUploadAction(() => scanScreenshotWithApi(file, activeTab, language))
+                  }
+                  onUploadVoiceAudio={(file) => handleUploadAction(() => scanVoiceAudioWithApi(file, language), 'voice')}
                   isLoading={isLoading}
                   inputRef={inputRef}
                   showReadyState={!result && !apiError}
@@ -409,6 +418,19 @@ export default function App() {
         {activePage === 'learn' && (
           <main className="flex-1 p-page-margin md:p-gutter-xl">
             <LearnPage onTestTrick={handleTestTrick} onOpenChecker={() => setActivePage('checker')} />
+          </main>
+        )}
+
+        {activePage === 'community' && (
+          <main className="flex-1 p-page-margin md:p-gutter-xl">
+            <CommunityPage
+              reports={communityReports}
+              user={user}
+              onSubmitReport={handleSubmitCommunityReport}
+              onDeleteReport={handleDeleteCommunityReport}
+              onTestIndicator={handleTestTrick}
+              onOpenChecker={() => setActivePage('checker')}
+            />
           </main>
         )}
       </div>

@@ -12,6 +12,7 @@ const TAB_TO_CHANNEL = {
   web: 'website',
   mail: 'email',
   offer: 'offer',
+  voice: 'voice',
 };
 
 const CHANNEL_TO_TAB = {
@@ -19,6 +20,7 @@ const CHANNEL_TO_TAB = {
   website: 'web',
   email: 'mail',
   offer: 'offer',
+  voice: 'voice',
 };
 
 export async function fetchProfile(userId) {
@@ -106,7 +108,7 @@ export async function fetchOwnScans() {
     .limit(50);
   if (error) throw error;
 
-  const tabLabels = { msg: 'Message', web: 'Website link', mail: 'Email', offer: 'Offer or job' };
+  const tabLabels = { msg: 'Message', web: 'Website link', mail: 'Email', offer: 'Offer or job', voice: 'Voice call' };
   return (data || []).map((row) => {
     const tab = CHANNEL_TO_TAB[row.channel] || 'msg';
     return {
@@ -152,4 +154,39 @@ export async function submitScanFeedback(userId, scanId, verdict, comment = '') 
     .single();
   if (error) throw error;
   return data;
+}
+
+export async function fetchCommunityReports() {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('community_reports')
+    .select('id, reporter_id, scam_type, channel, indicator, summary, region, created_at')
+    .order('created_at', { ascending: false })
+    .limit(40);
+  if (error) throw error;
+  return data || [];
+}
+
+export async function submitCommunityReport(userId, payload) {
+  if (!supabase || !userId) throw new Error('Please sign in first to post a community report.');
+  const { data, error } = await supabase
+    .from('community_reports')
+    .insert({
+      reporter_id: userId,
+      scam_type: payload.scamType,
+      channel: payload.channel,
+      indicator: payload.indicator.trim(),
+      summary: payload.summary.trim(),
+      region: (payload.region || 'India').trim(),
+    })
+    .select('id, reporter_id, scam_type, channel, indicator, summary, region, created_at')
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteCommunityReport(reportId) {
+  if (!supabase || !reportId) return;
+  const { error } = await supabase.from('community_reports').delete().eq('id', reportId);
+  if (error) throw error;
 }

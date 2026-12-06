@@ -284,6 +284,87 @@ def test_security_protections_uploads_and_wording():
         assert "guaranteed safe" not in text_field.lower()
 
 
+def test_voice_screenshot_and_extension_endpoints():
+    rate_limiter.reset()
+
+    # 1. Voice-call scam detection
+    voice_scam = client.post(
+        "/scan/voice",
+        json={
+            "text": "This is CBI narcotics officer. Your Aadhaar was misused and you are under digital arrest. Install AnyDesk and do not disconnect."
+        },
+    )
+    assert voice_scam.status_code == 200
+    vdata = voice_scam.json()
+    assert vdata["level"] == "danger" and vdata["score"] >= 60
+    assert vdata["category"] == "Voice Call Scam"
+
+    voice_safe = client.post(
+        "/scan/voice",
+        json={"text": "Hello, this is Priya from City Clinic confirming your dental appointment tomorrow at 4 PM."},
+    )
+    assert voice_safe.status_code == 200
+    assert voice_safe.json()["level"] == "safe"
+
+    # 2. Screenshot upload validation & OCR integration (mocking Gemini response)
+    assert (
+        client.post("/scan/screenshot", files={"file": ("bad.svg", b"<svg></svg>", "image/svg+xml")}).status_code
+        == 415
+    )
+    assert (
+        client.post("/scan/screenshot", files={"file": ("bad.png", b"NOT_A_PNG", "image/png")}).status_code == 415
+    )
+    assert client.post("/scan/screenshot", files={"file": ("empty.png", b"", "image/png")}).status_code == 400
+
+    png_1x1 = bytes.fromhex(
+        "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082"
+    )
+
+    class _FakeOCRResp:
+        text = "URGENT: Your SBI KYC is blocked. Pay ₹999 at http://sbi-kyc.xyz/login and share OTP."
+
+    class _FakeModels:
+        @staticmethod
+        def generate_content(**kwargs):
+            return _FakeOCRResp()
+
+    class _FakeClient:
+        models = _FakeModels()
+
+    with patch("backend.media_service._get_gemini_client", return_value=_FakeClient()):
+        ocr_res = client.post("/scan/screenshot", files={"file": ("screen.png", png_1x1, "image/png")})
+    assert ocr_res.status_code == 200
+    assert ocr_res.json()["level"] == "danger"
+    assert "sbi-kyc.xyz" in (ocr_res.json()["extracted_text"] or "")
+
+    # 3. Voice audio upload validation & transcription integration
+    assert (
+        client.post("/scan/voice-audio", files={"file": ("note.txt", b"hello", "text/plain")}).status_code == 415
+    )
+    assert (
+        client.post("/scan/voice-audio", files={"file": ("fake.wav", b"NOT_A_WAVE", "audio/wav")}).status_code == 415
+    )
+
+    minimal_wav = b"RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x40\x1f\x00\x00\x80\x3e\x00\x00\x02\x00\x10\x00data\x00\x00\x00\x00"
+
+    class _FakeAudioResp:
+        text = "This is cyber police. You are under digital arrest, install AnyDesk now."
+
+    class _FakeAudioModels:
+        @staticmethod
+        def generate_content(**kwargs):
+            return _FakeAudioResp()
+
+    class _FakeAudioClient:
+        models = _FakeAudioModels()
+
+    with patch("backend.media_service._get_gemini_client", return_value=_FakeAudioClient()):
+        aud_res = client.post("/scan/voice-audio", files={"file": ("call.wav", minimal_wav, "audio/wav")})
+    assert aud_res.status_code == 200
+    assert aud_res.json()["level"] == "danger"
+    assert aud_res.json()["category"] == "Voice Call Scam"
+
+
 if __name__ == "__main__":
     rate_limiter.reset()
     test_nlp_rule_checks()
@@ -291,8 +372,9 @@ if __name__ == "__main__":
     test_risk_engine_weights_and_unavailable_reweighting()
     test_explanation_service_evidence_only_and_languages()
     test_security_protections_uploads_and_wording()
+    test_voice_screenshot_and_extension_endpoints()
     test_health()
     test_scan_routes_return_expected_shape()
     test_blank_text_rejected()
     test_cors_allows_vite_frontend()
-    print("All security, upload, NLP rule, URL/SSRF, risk engine, explanation, backend API, and CORS tests passed.")
+    print("All voice, screenshot, security, upload, NLP rule, URL/SSRF, risk engine, explanation, backend API, and CORS tests passed.")

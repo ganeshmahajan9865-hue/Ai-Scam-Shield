@@ -35,6 +35,7 @@ export default function Sidebar({
     { id: 'dashboard', icon: 'bar_chart', label: 'Dashboard' },
     { id: 'history', icon: 'history', label: 'History', count: historyCount },
     { id: 'learn', icon: 'menu_book', label: 'Learn' },
+    { id: 'community', icon: 'campaign', label: 'Community' },
   ];
 
   const activeCls =

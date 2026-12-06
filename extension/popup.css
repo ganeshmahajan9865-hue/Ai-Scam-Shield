@@ -1,0 +1,180 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  width: 360px;
+  font-family: "Times New Roman", Times, serif;
+  background: #F7FAF8;
+  color: #181C1B;
+}
+
+.top-bar {
+  background: #003A3E;
+  color: #FFFFFF;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.top-bar h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #E2F4F5;
+}
+
+.helpline {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #0F5257;
+}
+
+.container {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+select,
+input[type="url"],
+textarea {
+  font-family: "Times New Roman", Times, serif;
+  border: 1px solid #BFC8C9;
+  border-radius: 6px;
+  background: #FFFFFF;
+  color: #181C1B;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  flex: 1;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: #003A3E;
+  color: #FFFFFF;
+  border: 1px solid #003A3E;
+}
+
+.btn-secondary {
+  background: #FFFFFF;
+  color: #003A3E;
+  border: 1px solid #BFC8C9;
+}
+
+.hidden {
+  display: none;
+}
+
+.status {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #FDECEC;
+  color: #7F1D1D;
+  border: 1px solid #B91C1C;
+  font-size: 13px;
+}
+
+.verdict {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #BFC8C9;
+}
+
+.verdict.danger {
+  background: #FDECEC;
+  color: #7F1D1D;
+  border-color: #B91C1C;
+}
+
+.verdict.warning {
+  background: #FFF4DE;
+  color: #5C3400;
+  border-color: #9A5B00;
+}
+
+.verdict.safe {
+  background: #E7F6EC;
+  color: #0F4C25;
+  border-color: #1B7A3E;
+}
+
+.verdict p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.score {
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.explanation {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.reasons {
+  margin: 6px 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.disclaimer {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #404849;
+}
+
+.settings {
+  font-size: 12px;
+  color: #404849;
+}
+
+.settings input {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 12px;
+}

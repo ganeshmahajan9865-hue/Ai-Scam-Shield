@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { MAX_TEXT_LENGTH, MAX_WEBSITE_LENGTH, TAB_CONFIG } from '../utils/analyzer';
 
 const READY_CAPABILITIES = [
@@ -15,16 +15,16 @@ const READY_CAPABILITIES = [
     desc: 'Spoofed brands, shorteners, raw IPs',
   },
   {
-    icon: 'payments',
+    icon: 'document_scanner',
     iconColor: 'text-warning',
-    title: 'Financial Traps',
-    desc: 'Registration fees, prizes, UPI requests',
+    title: 'Screenshot OCR & Files',
+    desc: 'Scan screenshots (.png/.jpg) or .txt/.eml/.csv',
   },
   {
-    icon: 'password',
+    icon: 'call',
     iconColor: 'text-danger',
-    title: 'Credential Theft',
-    desc: 'OTP, PIN, CVV, KYC, or APK requests',
+    title: 'Voice Call Scams',
+    desc: 'Digital arrest, CBI/customs, AnyDesk traps',
   },
 ];
 
@@ -35,6 +35,8 @@ export default function InputBox({
   onClear,
   onSubmit,
   onUploadFile,
+  onUploadScreenshot,
+  onUploadVoiceAudio,
   isLoading,
   inputRef,
   showReadyState,
@@ -43,6 +45,9 @@ export default function InputBox({
   const maxLen = activeTab === 'web' ? MAX_WEBSITE_LENGTH : MAX_TEXT_LENGTH;
   const charText = `${value.length.toLocaleString()} / ${maxLen.toLocaleString()} chars`;
   const fileRef = useRef(null);
+  const screenshotRef = useRef(null);
+  const audioRef = useRef(null);
+  const [isListening, setIsListening] = useState(false);
 
   const handleKeyDown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -51,13 +56,28 @@ export default function InputBox({
     }
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (file && onUploadFile) {
-      onUploadFile(file);
-    }
+  const handleVoiceDictation = () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec || isListening) return;
+    const rec = new SpeechRec();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    setIsListening(true);
+    rec.onresult = (event) => {
+      const spoken = event.results?.[0]?.[0]?.transcript || '';
+      if (spoken) {
+        const nextVal = (value ? `${value} ${spoken}` : spoken).slice(0, maxLen);
+        onChange(nextVal);
+      }
+    };
+    rec.onend = () => setIsListening(false);
+    rec.onerror = () => setIsListening(false);
+    rec.start();
   };
+
+  const supportsSpeech =
+    typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   return (
     <>
@@ -97,14 +117,87 @@ export default function InputBox({
             <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               We never open your link or save what you paste.
             </span>
-            <div className="flex items-center gap-gutter-md">
+
+            <div className="flex flex-wrap items-center gap-gutter-md">
+              {onUploadScreenshot && (
+                <>
+                  <input
+                    ref={screenshotRef}
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) onUploadScreenshot(f);
+                    }}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => screenshotRef.current?.click()}
+                    className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary dark:text-dark-primary underline underline-offset-4 disabled:opacity-60"
+                  >
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                      document_scanner
+                    </span>
+                    <span>Scan screenshot (OCR)</span>
+                  </button>
+                </>
+              )}
+
+              {activeTab === 'voice' && onUploadVoiceAudio && (
+                <>
+                  <input
+                    ref={audioRef}
+                    type="file"
+                    accept=".wav,.mp3,.m4a,.ogg,.webm,audio/*"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) onUploadVoiceAudio(f);
+                    }}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => audioRef.current?.click()}
+                    className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary dark:text-dark-primary underline underline-offset-4 disabled:opacity-60"
+                  >
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                      graphic_eq
+                    </span>
+                    <span>Upload call audio</span>
+                  </button>
+                </>
+              )}
+
+              {activeTab === 'voice' && supportsSpeech && (
+                <button
+                  type="button"
+                  disabled={isLoading || isListening}
+                  onClick={handleVoiceDictation}
+                  className="inline-flex items-center gap-1 font-label text-label-sm text-accent underline underline-offset-4 disabled:opacity-60"
+                >
+                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                    mic
+                  </span>
+                  <span>{isListening ? 'Listening...' : 'Dictate call'}</span>
+                </button>
+              )}
+
               {onUploadFile && (
                 <>
                   <input
                     ref={fileRef}
                     type="file"
                     accept=".txt,.eml,.csv,text/plain,text/csv,message/rfc822"
-                    onChange={handleFileChange}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) onUploadFile(f);
+                    }}
                     className="hidden"
                   />
                   <button
@@ -116,10 +209,11 @@ export default function InputBox({
                     <span className="material-symbols-outlined text-base" aria-hidden="true">
                       upload_file
                     </span>
-                    <span>Upload .txt / .eml / .csv (max 256 KB)</span>
+                    <span>Upload .txt / .eml / .csv</span>
                   </button>
                 </>
               )}
+
               <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Ctrl + Enter to scan
               </span>
@@ -142,10 +236,9 @@ export default function InputBox({
             </h2>
           </div>
           <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-            Paste anything above and click{' '}
-            <strong className="text-light-on-surface dark:text-dark-on-surface">Check now</strong> (or{' '}
-            <strong className="text-light-on-surface dark:text-dark-on-surface">Try an example</strong>) to inspect
-            rushing language, OTP or fee requests, look-alike brand domains, and suspicious links.
+            Paste anything above, scan a screenshot or call recording, or click{' '}
+            <strong className="text-light-on-surface dark:text-dark-on-surface">Try an example</strong> to inspect
+            rushing language, OTP or fee requests, look-alike brand domains, and voice-call scams.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md pt-gutter-xs">
             {READY_CAPABILITIES.map((cap) => (

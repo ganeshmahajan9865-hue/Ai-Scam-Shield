@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScamShield Chrome Extension</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <div>
+      <h1>ScamShield</h1>
+      <p class="subtitle">AI-Powered Link &amp; Message Check</p>
+    </div>
+    <span class="helpline">1930</span>
+  </header>
+
+  <main class="container">
+    <div class="row">
+      <label for="channel">Type</label>
+      <select id="channel">
+        <option value="website">Website link</option>
+        <option value="message">Message</option>
+        <option value="email">Email</option>
+        <option value="offer">Offer or job</option>
+        <option value="voice">Voice call</option>
+      </select>
+    </div>
+
+    <textarea id="input-text" rows="4" maxlength="10000" placeholder="Current tab URL loads automatically, or paste text here..."></textarea>
+
+    <div class="actions">
+      <button id="use-tab-btn" type="button" class="btn-secondary">Use current tab</button>
+      <button id="scan-btn" type="button" class="btn-primary">Check now</button>
+    </div>
+
+    <div id="status" class="status hidden"></div>
+
+    <section id="result" class="result hidden" aria-live="polite">
+      <div id="verdict-box" class="verdict">
+        <div>
+          <strong id="verdict-title"></strong>
+          <p id="verdict-sub"></p>
+        </div>
+        <span id="verdict-score" class="score"></span>
+      </div>
+      <p id="explanation" class="explanation"></p>
+      <ul id="reasons" class="reasons"></ul>
+      <p class="disclaimer">Potentially suspicious flags are a helpful guide, not a guarantee of safety.</p>
+    </section>
+
+    <details class="settings">
+      <summary>API Server URL</summary>
+      <input id="api-url" type="url" value="http://127.0.0.1:8000" />
+    </details>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

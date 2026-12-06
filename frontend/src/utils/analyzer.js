@@ -10,13 +10,18 @@ export const API_BASE_URL =
 export const MAX_TEXT_LENGTH = 10000;
 export const MAX_WEBSITE_LENGTH = 2048;
 export const MAX_UPLOAD_BYTES = 262144; // 256 KB
+export const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024; // 4 MB
+export const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB
 export const ALLOWED_UPLOAD_EXTENSIONS = ['.txt', '.eml', '.csv'];
+export const ALLOWED_IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
+export const ALLOWED_AUDIO_EXTENSIONS = ['.wav', '.mp3', '.m4a', '.ogg', '.webm'];
 
 const TAB_TO_ENDPOINT = {
   msg: '/scan/message',
   web: '/scan/website',
   mail: '/scan/email',
   offer: '/scan/offer',
+  voice: '/scan/voice',
 };
 
 const TAB_TO_CHANNEL = {
@@ -24,6 +29,7 @@ const TAB_TO_CHANNEL = {
   web: 'website',
   mail: 'email',
   offer: 'offer',
+  voice: 'voice',
 };
 
 export const TAB_CONFIG = {
@@ -71,9 +77,20 @@ export const TAB_CONFIG = {
       'Thank you for applying to the Software Engineer role. Here is a calendar invite for your technical interview on Tuesday at 11 AM.',
     ],
   },
+  voice: {
+    id: 'voice',
+    shortLabel: 'Voice call',
+    label: 'Paste what the caller said, dictate live, or upload call audio',
+    placeholder: 'For example: Caller says they are from CBI / Customs, you are under digital arrest, do not disconnect...',
+    examples: [
+      'This is CBI narcotics officer calling. Your Aadhaar was misused in a parcel seized at Mumbai airport. You are under digital arrest, stay on the Skype video call and do not disconnect.',
+      'I am calling from your bank support desk. Please install AnyDesk QuickSupport so I can verify your KYC and share the OTP.',
+      'Hello, this is Priya from City Clinic confirming your dental appointment tomorrow at 4 PM. Let us know if you need to reschedule.',
+    ],
+  },
 };
 
-export const TAB_ORDER = ['msg', 'web', 'mail', 'offer'];
+export const TAB_ORDER = ['msg', 'web', 'mail', 'offer', 'voice'];
 
 export const TRICK_ITEMS = [
   {
@@ -166,7 +183,7 @@ async function parseApiResponse(response, originalText, tab) {
   }
 
   const data = await response.json();
-  const textForHighlight = originalText || '';
+  const textForHighlight = data.extracted_text || originalText || '';
   const highlight =
     tab !== 'web' && Array.isArray(data.highlights) && data.highlights.length > 0 && textForHighlight
       ? buildHighlightSegments(textForHighlight, data.highlights)
@@ -222,4 +239,57 @@ export async function scanFileWithApi(file, tab, language = 'en') {
   });
 
   return parseApiResponse(response, previewText, tab);
+}
+
+export async function scanScreenshotWithApi(file, tab, language = 'en') {
+  if (!file) throw new Error('No screenshot selected.');
+  const lowerName = file.name.toLowerCase();
+  const hasValidExt = ALLOWED_IMAGE_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+  if (!hasValidExt) {
+    throw new Error('Only .png, .jpg, .jpeg, and .webp screenshots are allowed.');
+  }
+  if (file.size === 0) {
+    throw new Error('Uploaded screenshot is empty.');
+  }
+  if (file.size > MAX_SCREENSHOT_BYTES) {
+    throw new Error('Screenshot exceeds the 4 MB size limit.');
+  }
+
+  const form = new FormData();
+  form.append('file', file);
+  form.append('channel', TAB_TO_CHANNEL[tab] || 'message');
+  form.append('language', language);
+
+  const response = await fetch(`${API_BASE_URL}/scan/screenshot`, {
+    method: 'POST',
+    body: form,
+  });
+
+  return parseApiResponse(response, '', tab);
+}
+
+export async function scanVoiceAudioWithApi(file, language = 'en') {
+  if (!file) throw new Error('No audio file selected.');
+  const lowerName = file.name.toLowerCase();
+  const hasValidExt = ALLOWED_AUDIO_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+  if (!hasValidExt) {
+    throw new Error('Only .wav, .mp3, .m4a, .ogg, and .webm audio files are allowed.');
+  }
+  if (file.size === 0) {
+    throw new Error('Uploaded audio file is empty.');
+  }
+  if (file.size > MAX_AUDIO_BYTES) {
+    throw new Error('Audio file exceeds the 5 MB size limit.');
+  }
+
+  const form = new FormData();
+  form.append('file', file);
+  form.append('language', language);
+
+  const response = await fetch(`${API_BASE_URL}/scan/voice-audio`, {
+    method: 'POST',
+    body: form,
+  });
+
+  return parseApiResponse(response, '', 'voice');
 }

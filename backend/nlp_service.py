@@ -134,6 +134,39 @@ TEXT_RULES: tuple[TextRule, ...] = (
         severity="warn",
         reason="The wording is vague and pushes you to click or install something.",
     ),
+    TextRule(
+        id="voice_impersonation",
+        pattern=re.compile(
+            r"\b(digital arrest|cbi|narcotics|enforcement directorate|cyber police|customs officer|trai officer|arrest warrant|money laundering|parcel seized|aadhaar misused|police verification)\b",
+            re.IGNORECASE,
+        ),
+        weight=32,
+        tag="Fake official",
+        severity="high",
+        reason="It pretends to be police, CBI, customs, or TRAI—classic signs of a voice-call “digital arrest” scam.",
+    ),
+    TextRule(
+        id="remote_access",
+        pattern=re.compile(
+            r"\b(anydesk|teamviewer|quicksupport|rustdesk|share your screen|screen ?share|remote access)\b",
+            re.IGNORECASE,
+        ),
+        weight=34,
+        tag="Remote access",
+        severity="high",
+        reason="It asks you to install a screen-sharing or remote-control app, which lets scammers take over your phone or bank app.",
+    ),
+    TextRule(
+        id="call_coercion",
+        pattern=re.compile(
+            r"\b(do not disconnect|don't cut the call|stay on the (call|line)|do not tell anyone|transfer to (a )?safe account|video call verification)\b",
+            re.IGNORECASE,
+        ),
+        weight=28,
+        tag="Call coercion",
+        severity="high",
+        reason="It pressures you to stay on the line or move money to a “safe account”—a tactic real officials never use.",
+    ),
 )
 
 

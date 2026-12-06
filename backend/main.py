@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.analyzer import ScanType, analyze_scan
 from backend.explanation_service import LanguageCode
+from backend.media_service import extract_text_from_screenshot, transcribe_voice_audio
 from backend.schemas import MAX_WEBSITE_INPUT_LENGTH, ScanRequest, ScanResponse
 from backend.security import SecurityMiddleware
 from backend.upload_service import validate_and_extract_upload
@@ -35,6 +36,7 @@ app.add_middleware(SecurityMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[*DEFAULT_ORIGINS, *extra_origins],
+    allow_origin_regex=r"^chrome-extension://[a-z]{32}$",
     allow_credentials=True,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
@@ -84,6 +86,11 @@ def scan_offer(payload: ScanRequest) -> ScanResponse:
     return _handle_scan("offer", payload)
 
 
+@app.post("/scan/voice", response_model=ScanResponse)
+def scan_voice(payload: ScanRequest) -> ScanResponse:
+    return _handle_scan("voice", payload)
+
+
 @app.post("/scan/upload", response_model=ScanResponse)
 async def scan_upload(
     file: UploadFile = File(...),
@@ -93,4 +100,31 @@ async def scan_upload(
     """Validate an uploaded .txt/.eml/.csv file and scan its extracted UTF-8 text."""
     _, extracted_text, inferred_channel = await validate_and_extract_upload(file)
     effective_channel: ScanType = channel or inferred_channel
-    return analyze_scan(extracted_text, effective_channel, language=language)
+    res = analyze_scan(extracted_text, effective_channel, language=language)
+    res.extracted_text = extracted_text
+    return res
+
+
+@app.post("/scan/screenshot", response_model=ScanResponse)
+async def scan_screenshot(
+    file: UploadFile = File(...),
+    channel: ScanType = Form(default="message"),
+    language: LanguageCode = Form(default="en"),
+) -> ScanResponse:
+    """Validate an uploaded screenshot image, extract text via Gemini OCR, and scan it."""
+    _, extracted_text = await extract_text_from_screenshot(file)
+    res = analyze_scan(extracted_text, channel, language=language)
+    res.extracted_text = extracted_text
+    return res
+
+
+@app.post("/scan/voice-audio", response_model=ScanResponse)
+async def scan_voice_audio(
+    file: UploadFile = File(...),
+    language: LanguageCode = Form(default="en"),
+) -> ScanResponse:
+    """Validate an uploaded voice-call recording, transcribe it, and scan for voice scam signs."""
+    _, transcript = await transcribe_voice_audio(file)
+    res = analyze_scan(transcript, "voice", language=language)
+    res.extracted_text = transcript
+    return res

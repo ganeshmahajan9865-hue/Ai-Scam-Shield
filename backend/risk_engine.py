@@ -24,7 +24,7 @@ from backend.url_service import (
     inspect_links,
 )
 
-ScanType = Literal["message", "website", "email", "offer"]
+ScanType = Literal["message", "website", "email", "offer", "voice"]
 
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "message_model.joblib"
 
@@ -199,6 +199,8 @@ def _infer_category(reasons: list[ReasonItem], scan_type: ScanType, score: int) 
         return "Prize / Lottery Bait"
     if scan_type == "website":
         return "Suspicious Link"
+    if scan_type == "voice":
+        return "Voice Call Scam"
     return "Social Engineering"
 
 

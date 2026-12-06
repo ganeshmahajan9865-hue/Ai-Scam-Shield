@@ -11,10 +11,20 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "testclient", "testserver"}
-RATE_LIMITED_PATHS = {"/scan/message", "/scan/website", "/scan/email", "/scan/offer", "/scan/upload"}
+RATE_LIMITED_PATHS = {
+    "/scan/message",
+    "/scan/website",
+    "/scan/email",
+    "/scan/offer",
+    "/scan/voice",
+    "/scan/upload",
+    "/scan/screenshot",
+    "/scan/voice-audio",
+}
 
 MAX_JSON_BODY_BYTES = 65_536  # 64 KB
-MAX_UPLOAD_BODY_BYTES = 327_680  # 320 KB (allows 256 KB file + multipart framing)
+MAX_UPLOAD_BODY_BYTES = 327_680  # 320 KB (allows 256 KB text file + multipart framing)
+MAX_MEDIA_BODY_BYTES = 5_500_000  # 5.5 MB (allows up to 5 MB audio / 4 MB screenshot)
 
 
 class SlidingWindowRateLimiter:
@@ -96,7 +106,12 @@ class SecurityMiddleware(BaseHTTPMiddleware):
 
         # 2. Enforce request payload size limits
         if request.method in {"POST", "PUT", "PATCH"}:
-            max_bytes = MAX_UPLOAD_BODY_BYTES if request.url.path == "/scan/upload" else MAX_JSON_BODY_BYTES
+            if request.url.path in {"/scan/screenshot", "/scan/voice-audio"}:
+                max_bytes = MAX_MEDIA_BODY_BYTES
+            elif request.url.path == "/scan/upload":
+                max_bytes = MAX_UPLOAD_BODY_BYTES
+            else:
+                max_bytes = MAX_JSON_BODY_BYTES
             content_length = request.headers.get("content-length")
             if content_length:
                 try:

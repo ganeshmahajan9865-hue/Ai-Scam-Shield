@@ -72,3 +72,4 @@ class ScanResponse(BaseModel):
     signals: list[SignalCheck] = []
     highlights: list[HighlightSpan] = []
     explanation: ExplanationData | None = None
+    extracted_text: str | None = None
