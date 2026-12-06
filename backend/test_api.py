@@ -1,8 +1,30 @@
 from fastapi.testclient import TestClient
 
 from backend.main import app
+from backend.nlp_service import check_text_rules, get_plain_language_reasons
 
 client = TestClient(app)
+
+
+def test_nlp_rule_checks():
+    samples = [
+        ("Act immediately, last chance today only!", "urgency"),
+        ("Your account will be blocked with legal action.", "threats"),
+        ("Please share the 6-digit OTP and your PIN.", "otp_requests"),
+        ("Pay ₹999 registration fee to confirm.", "advance_fees"),
+        ("Congratulations! You have won a free iPhone lottery prize!", "prizes"),
+        ("Work from home! Earn ₹5000 daily with no experience.", "fake_earnings"),
+    ]
+    for text, expected_rule in samples:
+        res = check_text_rules(text)
+        assert expected_rule in res.matched_rules, (expected_rule, res.matched_rules)
+        plain = get_plain_language_reasons(text)
+        assert len(plain) > 0 and all(isinstance(r, str) and len(r) > 10 for r in plain)
+
+    clean = check_text_rules("Hey, see you at the office tomorrow morning.")
+    assert clean.score == 0
+    assert clean.matched_rules == []
+    assert clean.reasons == []
 
 
 def test_health():
@@ -62,8 +84,9 @@ def test_cors_allows_vite_frontend():
 
 
 if __name__ == "__main__":
+    test_nlp_rule_checks()
     test_health()
     test_scan_routes_return_expected_shape()
     test_blank_text_rejected()
     test_cors_allows_vite_frontend()
-    print("All backend API and CORS tests passed.")
+    print("All NLP rule, backend API, and CORS tests passed.")

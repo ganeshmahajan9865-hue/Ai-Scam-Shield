@@ -2,102 +2,10 @@ import re
 from typing import Literal
 from urllib.parse import urlparse
 
+from backend.nlp_service import check_text_rules
 from backend.schemas import LinkItem, ReasonItem, ScanResponse
 
 ScanType = Literal["message", "website", "email", "offer"]
-
-TEXT_RULES = [
-    (
-        re.compile(
-            r"\b(urgent|immediately|right now|within \d+ ?(min|mins|minute|minutes|hour|hours)|today only|last chance|expires)\b|लगेच|तुरंत|अभी",
-            re.IGNORECASE,
-        ),
-        25,
-        "Urgency",
-        "high",
-        "It tries to rush you. Scammers do this so you don’t stop and think.",
-    ),
-    (
-        re.compile(
-            r"\b(blocked|suspended|deactivated|freeze|frozen|legal action|arrest|police case)\b|बंद होणार|बंद हो",
-            re.IGNORECASE,
-        ),
-        22,
-        "Threat",
-        "high",
-        "It threatens you, for example saying your account will be closed or legal action will be taken.",
-    ),
-    (
-        re.compile(
-            r"\b(otp|pin|cvv|password|card number|passcode)\b|आधार|पासवर्ड",
-            re.IGNORECASE,
-        ),
-        30,
-        "Credential",
-        "high",
-        "It asks for private details like an OTP, PIN or password. Real companies never do this.",
-    ),
-    (
-        re.compile(
-            r"\b(kyc|verify your|update your (account|details)|confirm your (account|identity))\b|बँक|बैंक|खाते|खाता",
-            re.IGNORECASE,
-        ),
-        18,
-        "Impersonation",
-        "warn",
-        "It asks you to “verify” or update account details, a very common trick.",
-    ),
-    (
-        re.compile(
-            r"\b(registration fees?|processing fees?|clearance fees?|security fees?|pay (only )?(rs\.?|₹|inr)?\s?\d+|refundable|advance)\b|pay ₹|pay rs",
-            re.IGNORECASE,
-        ),
-        38,
-        "Fee trap",
-        "high",
-        "It asks you to pay money first. Real jobs and prizes don’t.",
-    ),
-    (
-        re.compile(
-            r"\b(you (have )?won|winner|lottery|lucky draw|prize|free (iphone|gift|money)|cashback)\b|₹\s?\d[\d,]*\s?(lakh|free)",
-            re.IGNORECASE,
-        ),
-        26,
-        "Bait",
-        "high",
-        "It promises a prize or free money you never asked for.",
-    ),
-    (
-        re.compile(
-            r"\b(work from home|earn ₹?\s?\d+.*(daily|per day|weekly)|no experience|guaranteed (return|profit)|double your money|risk[- ]free|crypto|trading tips)\b",
-            re.IGNORECASE,
-        ),
-        28,
-        "Fake offer",
-        "warn",
-        "It promises easy, unrealistic earnings.",
-    ),
-    (
-        re.compile(
-            r"\b(gift card|western union|send money to|transfer to this|upi (id|pin)|scan (this )?qr|i am (calling )?from (the )?(bank|police|customs))\b",
-            re.IGNORECASE,
-        ),
-        24,
-        "Payment trap",
-        "high",
-        "It asks for an unusual payment or pretends to be an official.",
-    ),
-    (
-        re.compile(
-            r"\b(dear (customer|user|sir|madam)|click here|tap here|download (the )?(apk|app))\b",
-            re.IGNORECASE,
-        ),
-        10,
-        "Generic lure",
-        "warn",
-        "The wording is vague and pushes you to click or install something.",
-    ),
-]
 
 URL_RE = re.compile(r"(https?://[^\s<>\"')]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)+/[^\s]*)", re.IGNORECASE)
 BARE_DOMAIN_RE = re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)+([:/?#][^\s]*)?$", re.IGNORECASE)
@@ -226,10 +134,9 @@ def analyze_scan(text: str, scan_type: ScanType) -> ScanResponse:
     reasons: list[ReasonItem] = []
 
     if scan_type != "website":
-        for regex, weight, tag, severity, msg in TEXT_RULES:
-            if regex.search(text):
-                score += weight
-                reasons.append(ReasonItem(tag=tag, severity=severity, msg=msg))
+        rule_result = check_text_rules(text)
+        score += rule_result.score
+        reasons.extend(rule_result.reasons)
 
     link_score, url_count, inspected_links = _inspect_links(text, reasons, allow_bare_domain=(scan_type == "website"))
 
