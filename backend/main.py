@@ -23,6 +23,9 @@ def health():
     return {
         "status": "ok",
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
-        "supabase_configured": bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_ANON_KEY")),
+        "supabase_configured": bool(
+            os.getenv("SUPABASE_URL")
+            and (os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY"))
+        ),
         "project_number": os.getenv("GEMINI_PROJECT_NUMBER", ""),
     }
