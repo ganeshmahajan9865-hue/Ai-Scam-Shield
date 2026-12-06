@@ -1,5 +1,8 @@
+import inspect
+
 from fastapi.testclient import TestClient
 
+from backend.explanation_service import generate_explanation
 from backend.main import app
 from backend.nlp_service import check_text_rules, get_plain_language_reasons
 from backend.risk_engine import BASE_WEIGHTS, combine_risk_scores
@@ -167,12 +170,44 @@ def test_risk_engine_weights_and_unavailable_reweighting():
     assert msg_with_url.level == "danger"
 
 
+def test_explanation_service_evidence_only_and_languages():
+    # Confirm generate_explanation does not accept raw user text
+    sig_params = set(inspect.signature(generate_explanation).parameters.keys())
+    assert "text" not in sig_params and "raw_text" not in sig_params
+
+    res = combine_risk_scores(
+        "Your bank account will be blocked today. Share OTP immediately.",
+        "message",
+        language="en",
+        enable_network_lookups=False,
+        use_gemini=False,
+    )
+    assert res.explanation is not None
+    assert res.explanation.language == "en"
+    assert res.explanation.source == "fallback"
+    assert str(res.score) in res.explanation.summary
+
+    for lang in ("hi", "mr"):
+        localized = generate_explanation(
+            scan_type="message",
+            score=res.score,
+            level=res.level,
+            reasons=res.reasons,
+            language=lang,
+            use_gemini=False,
+        )
+        assert localized.language == lang
+        assert len(localized.summary) > 10
+        assert len(localized.next_steps) >= 3
+
+
 if __name__ == "__main__":
     test_nlp_rule_checks()
     test_url_service_checks_and_ssrf_guard()
     test_risk_engine_weights_and_unavailable_reweighting()
+    test_explanation_service_evidence_only_and_languages()
     test_health()
     test_scan_routes_return_expected_shape()
     test_blank_text_rejected()
     test_cors_allows_vite_frontend()
-    print("All NLP rule, URL/SSRF, risk engine, backend API, and CORS tests passed.")
+    print("All NLP rule, URL/SSRF, risk engine, explanation, backend API, and CORS tests passed.")

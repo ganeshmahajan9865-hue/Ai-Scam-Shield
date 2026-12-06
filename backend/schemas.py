@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, field_validator
 
 class ScanRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=20000, description="Content or URL to scan")
+    language: Literal["en", "hi", "mr"] = Field(default="en", description="Explanation language")
 
     @field_validator("text")
     @classmethod
@@ -47,6 +48,13 @@ class SignalCheck(BaseModel):
     detail: str
 
 
+class ExplanationData(BaseModel):
+    summary: str
+    next_steps: list[str]
+    language: Literal["en", "hi", "mr"]
+    source: Literal["gemini", "fallback"]
+
+
 class ScanResponse(BaseModel):
     score: int = Field(..., ge=0, le=100)
     level: Literal["safe", "warning", "danger"]
@@ -59,3 +67,4 @@ class ScanResponse(BaseModel):
     links: list[LinkItem] = []
     signals: list[SignalCheck] = []
     highlights: list[HighlightSpan] = []
+    explanation: ExplanationData | None = None

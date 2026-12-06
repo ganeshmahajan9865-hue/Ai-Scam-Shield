@@ -67,6 +67,30 @@ export default function ResultCard({ result }) {
         </div>
       </div>
 
+      {result.explanation?.summary && (
+        <article className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
+          <header className="flex items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span
+                className="material-symbols-outlined text-title-lg text-light-primary dark:text-dark-primary"
+                aria-hidden="true"
+              >
+                auto_awesome
+              </span>
+              <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                Plain-language explanation
+              </h3>
+            </div>
+            <span className="px-2 py-0.5 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {result.explanation.source === 'gemini' ? 'Gemini (findings only)' : 'Rule summary'}
+            </span>
+          </header>
+          <p className="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface leading-relaxed text-pretty">
+            {result.explanation.summary}
+          </p>
+        </article>
+      )}
+
       {Array.isArray(result.signals) && result.signals.length > 0 && (
         <article className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
           <header className="flex items-center justify-between gap-gutter-sm">

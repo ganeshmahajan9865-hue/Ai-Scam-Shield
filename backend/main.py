@@ -51,7 +51,7 @@ def health():
 
 
 def _handle_scan(scan_type: ScanType, payload: ScanRequest) -> ScanResponse:
-    return analyze_scan(payload.text, scan_type)
+    return analyze_scan(payload.text, scan_type, language=payload.language)
 
 
 @app.post("/scan/message", response_model=ScanResponse)

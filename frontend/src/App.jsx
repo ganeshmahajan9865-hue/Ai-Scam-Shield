@@ -15,6 +15,7 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [isDark, setIsDark] = useState(false);
+  const [language, setLanguage] = useState('en');
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState('');
   const [activeNav, setActiveNav] = useState('checker-section');
@@ -26,18 +27,19 @@ export default function App() {
     document.documentElement.classList.toggle('dark', isDark);
   }, [isDark]);
 
-  const runAnalysis = async (textToScan, tabToScan, { skipHistory = false } = {}) => {
+  const runAnalysis = async (textToScan, tabToScan, { skipHistory = false, langOverride } = {}) => {
     const trimmed = textToScan.trim();
     if (!trimmed) {
       inputRef.current?.focus();
       return;
     }
 
+    const activeLang = langOverride || language;
     setIsLoading(true);
     setApiError('');
 
     try {
-      const analysis = await scanWithApi(trimmed, tabToScan);
+      const analysis = await scanWithApi(trimmed, tabToScan, activeLang);
       setResult(analysis);
 
       if (!skipHistory) {
@@ -99,6 +101,13 @@ export default function App() {
     checkerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const handleChangeLanguage = (nextLang) => {
+    setLanguage(nextLang);
+    if (result && inputText.trim()) {
+      runAnalysis(inputText, activeTab, { skipHistory: true, langOverride: nextLang });
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col lg:grid lg:grid-cols-[248px_1fr]">
       <Sidebar
@@ -116,6 +125,8 @@ export default function App() {
           onTryExample={handleTryExample}
           onCheckNow={() => runAnalysis(inputText, activeTab)}
           isLoading={isLoading}
+          language={language}
+          onChangeLanguage={handleChangeLanguage}
         />
 
         <main className="flex-1 p-page-margin md:p-gutter-xl grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_296px] gap-gutter-lg items-start">

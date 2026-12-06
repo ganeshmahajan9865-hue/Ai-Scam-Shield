@@ -1,6 +1,15 @@
 import Tabs from './Tabs';
+import { LANGUAGE_OPTIONS } from '../utils/analyzer';
 
-export default function Header({ activeTab, onSelectTab, onTryExample, onCheckNow, isLoading }) {
+export default function Header({
+  activeTab,
+  onSelectTab,
+  onTryExample,
+  onCheckNow,
+  isLoading,
+  language,
+  onChangeLanguage,
+}) {
   return (
     <header className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant px-page-margin md:px-gutter-xl pt-gutter-lg">
       <div className="flex flex-col gap-gutter-md">
@@ -22,6 +31,23 @@ export default function Header({ activeTab, onSelectTab, onTryExample, onCheckNo
           </div>
 
           <div className="flex flex-wrap items-center gap-gutter-sm">
+            <label htmlFor="lang-select" className="sr-only">
+              Explanation language
+            </label>
+            <select
+              id="lang-select"
+              value={language}
+              disabled={isLoading}
+              onChange={(e) => onChangeLanguage(e.target.value)}
+              className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface px-3 py-2.5 font-label text-label-lg focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
+            >
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <option key={opt.code} value={opt.code}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+
             <button
               type="button"
               disabled={isLoading}

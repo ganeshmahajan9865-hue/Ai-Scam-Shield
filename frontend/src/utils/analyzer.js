@@ -128,12 +128,18 @@ export function buildHighlightSegments(text, matches) {
   return { segments, count: merged.length };
 }
 
-export async function scanWithApi(text, tab) {
+export const LANGUAGE_OPTIONS = [
+  { code: 'en', label: 'English' },
+  { code: 'hi', label: 'हिन्दी (Hindi)' },
+  { code: 'mr', label: 'मराठी (Marathi)' },
+];
+
+export async function scanWithApi(text, tab, language = 'en') {
   const endpoint = TAB_TO_ENDPOINT[tab] || '/scan/message';
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, language }),
   });
 
   if (!response.ok) {

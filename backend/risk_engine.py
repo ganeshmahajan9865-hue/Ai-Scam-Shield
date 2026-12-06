@@ -8,6 +8,7 @@ from typing import Literal
 
 import joblib
 
+from backend.explanation_service import LanguageCode, generate_explanation
 from backend.nlp_service import check_text_rules
 from backend.schemas import (
     HighlightSpan,
@@ -204,7 +205,9 @@ def _infer_category(reasons: list[ReasonItem], scan_type: ScanType, score: int) 
 def combine_risk_scores(
     text: str,
     scan_type: ScanType,
+    language: LanguageCode = "en",
     enable_network_lookups: bool | None = None,
+    use_gemini: bool | None = None,
 ) -> ScanResponse:
     """Compute ML, language, URL, and threat-list scores, re-weighting unavailable checks."""
     reasons: list[ReasonItem] = []
@@ -317,22 +320,14 @@ def combine_risk_scores(
             seen_msgs.add(reason.msg)
             deduped_reasons.append(reason)
 
-    if level == "safe":
-        actions = [
-            "Still, only click links from people you know and trust.",
-            "Never share an OTP, PIN or password.",
-            "When unsure, call the company using the number on its official website.",
-        ]
-    else:
-        actions = [
-            "Don’t click the link or open any attachment.",
-            "Never share your OTP, PIN or password.",
-            "Don’t pay anything to “unlock” a job, prize or account.",
-            "Contact the company using the number on its official website or card.",
-            "Block the sender and report it at cybercrime.gov.in or call 1930.",
-        ]
-        if scan_type == "website":
-            actions.insert(0, "Don’t enter any personal or bank details on this website.")
+    explanation = generate_explanation(
+        scan_type=scan_type,
+        score=final_score,
+        level=level,
+        reasons=deduped_reasons,
+        language=language,
+        use_gemini=use_gemini,
+    )
 
     return ScanResponse(
         score=final_score,
@@ -342,8 +337,9 @@ def combine_risk_scores(
         icon=verdict_icon,
         category=_infer_category(deduped_reasons, scan_type, final_score),
         reasons=deduped_reasons,
-        actions=actions,
+        actions=explanation.next_steps,
         links=inspected_links,
         signals=signals,
         highlights=highlights,
+        explanation=explanation,
     )
