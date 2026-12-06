@@ -1,0 +1,61 @@
+{
+  "total_tested": 100,
+  "scam_count": 50,
+  "genuine_count": 50,
+  "threshold_flagged": 30,
+  "metrics": {
+    "accuracy": 0.98,
+    "precision": 1.0,
+    "recall": 0.96,
+    "f1": 0.9796,
+    "confusion_matrix": [
+      [
+        50,
+        0
+      ],
+      [
+        2,
+        48
+      ]
+    ]
+  },
+  "wrongly_flagged_genuine_count": 0,
+  "missed_scam_count": 2,
+  "wrongly_flagged_genuine": [],
+  "missed_scams": [
+    {
+      "id": "2300",
+      "source": "sms_spam_collection",
+      "category": "spam_sms",
+      "score": 15,
+      "level": "safe",
+      "signals": {
+        "ml": 25,
+        "language": 0,
+        "url": null,
+        "threat_lists": null
+      },
+      "reasons": [
+        "Clean"
+      ],
+      "text": "Babe: U want me dont u baby! Im nasty and have a thing 4 filthyguys. Fancy a rude time with a sexy bitch. How about we go slo n hard! Txt XXX SLO(4msgs)"
+    },
+    {
+      "id": "4606",
+      "source": "sms_spam_collection",
+      "category": "spam_sms",
+      "score": 20,
+      "level": "safe",
+      "signals": {
+        "ml": 35,
+        "language": 0,
+        "url": null,
+        "threat_lists": null
+      },
+      "reasons": [
+        "Clean"
+      ],
+      "text": "Hi this is Amy, we will be sending you a free phone number in a couple of days, which will give you an access to all the adult parties..."
+    }
+  ]
+}
