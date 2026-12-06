@@ -1,0 +1,40 @@
+{
+  "raw_total": 52437,
+  "duplicates_removed": 508,
+  "final_total": 51929,
+  "raw_by_source": {
+    "sms_spam_collection": 5574,
+    "spamassassin": 4646,
+    "phishtank": 42162,
+    "indian_curated": 55
+  },
+  "final_by_source": {
+    "sms_spam_collection": 5159,
+    "spamassassin": 4555,
+    "phishtank": 42160,
+    "indian_curated": 55
+  },
+  "final_by_channel": {
+    "message": 5180,
+    "email": 4560,
+    "website": 42180,
+    "offer": 9
+  },
+  "final_by_label": {
+    "safe": 7260,
+    "scam": 44669
+  },
+  "final_by_category": {
+    "ham_sms": 4517,
+    "spam_sms": 642,
+    "ham_email": 2720,
+    "spam_email": 1835,
+    "phishing_url": 42160,
+    "indian_kyc": 10,
+    "indian_upi": 7,
+    "indian_otp": 7,
+    "indian_job_fee": 8,
+    "indian_safe": 8,
+    "safe_url": 15
+  }
+}
