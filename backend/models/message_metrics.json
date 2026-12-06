@@ -1,0 +1,95 @@
+{
+  "dataset": {
+    "total_messages": 5180,
+    "train_count": 4144,
+    "test_count": 1036,
+    "scam_count": 659,
+    "safe_count": 4521
+  },
+  "models": [
+    {
+      "model": "logistic_regression",
+      "accuracy": 0.9807,
+      "precision": 0.9,
+      "recall": 0.9545,
+      "f1": 0.9265,
+      "confusion_matrix": [
+        [
+          890,
+          14
+        ],
+        [
+          6,
+          126
+        ]
+      ],
+      "confusion_matrix_labels": {
+        "rows": [
+          "safe (0)",
+          "scam (1)"
+        ],
+        "cols": [
+          "pred_safe (0)",
+          "pred_scam (1)"
+        ]
+      }
+    },
+    {
+      "model": "random_forest",
+      "accuracy": 0.9797,
+      "precision": 0.9826,
+      "recall": 0.8561,
+      "f1": 0.915,
+      "confusion_matrix": [
+        [
+          902,
+          2
+        ],
+        [
+          19,
+          113
+        ]
+      ],
+      "confusion_matrix_labels": {
+        "rows": [
+          "safe (0)",
+          "scam (1)"
+        ],
+        "cols": [
+          "pred_safe (0)",
+          "pred_scam (1)"
+        ]
+      }
+    }
+  ],
+  "best_model": "logistic_regression",
+  "best_metrics": {
+    "model": "logistic_regression",
+    "accuracy": 0.9807,
+    "precision": 0.9,
+    "recall": 0.9545,
+    "f1": 0.9265,
+    "confusion_matrix": [
+      [
+        890,
+        14
+      ],
+      [
+        6,
+        126
+      ]
+    ],
+    "confusion_matrix_labels": {
+      "rows": [
+        "safe (0)",
+        "scam (1)"
+      ],
+      "cols": [
+        "pred_safe (0)",
+        "pred_scam (1)"
+      ]
+    }
+  },
+  "saved_model_path": "backend\\models\\message_model.joblib",
+  "saved_model_bytes": 171508
+}
