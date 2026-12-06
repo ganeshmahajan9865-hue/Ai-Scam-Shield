@@ -104,11 +104,13 @@ class SecurityMiddleware(BaseHTTPMiddleware):
             _attach_security_headers(resp)
             return resp
 
+        norm_path = request.url.path[4:] if request.url.path.startswith("/api/") else request.url.path
+
         # 2. Enforce request payload size limits
         if request.method in {"POST", "PUT", "PATCH"}:
-            if request.url.path in {"/scan/screenshot", "/scan/voice-audio"}:
+            if norm_path in {"/scan/screenshot", "/scan/voice-audio"}:
                 max_bytes = MAX_MEDIA_BODY_BYTES
-            elif request.url.path == "/scan/upload":
+            elif norm_path == "/scan/upload":
                 max_bytes = MAX_UPLOAD_BODY_BYTES
             else:
                 max_bytes = MAX_JSON_BODY_BYTES
@@ -128,12 +130,12 @@ class SecurityMiddleware(BaseHTTPMiddleware):
         # 3. Rate limit scan endpoints
         rate_enabled = os.getenv("RATE_LIMIT_ENABLED", "true").lower() != "false"
         rate_headers: dict[str, str] = {}
-        if rate_enabled and request.method == "POST" and request.url.path in RATE_LIMITED_PATHS:
+        if rate_enabled and request.method == "POST" and norm_path in RATE_LIMITED_PATHS:
             client_ip = (
                 (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
                 or (request.client.host if request.client else "unknown")
             )
-            allowed, remaining, retry_after = rate_limiter.check(f"{client_ip}:{request.url.path}")
+            allowed, remaining, retry_after = rate_limiter.check(f"{client_ip}:{norm_path}")
             limit_val = os.getenv("RATE_LIMIT_REQUESTS", str(rate_limiter.max_requests))
             rate_headers = {
                 "X-RateLimit-Limit": str(limit_val),

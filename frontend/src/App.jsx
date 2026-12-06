@@ -12,8 +12,8 @@ import HistoryPage from './components/HistoryPage';
 import LearnPage from './components/LearnPage';
 import CommunityPage from './components/CommunityPage';
 import {
-  API_BASE_URL,
   TAB_CONFIG,
+  formatApiError,
   scanFileWithApi,
   scanScreenshotWithApi,
   scanVoiceAudioWithApi,
@@ -148,9 +148,7 @@ export default function App() {
       await recordAnalysisOutcome(analysis, tabToScan, { skipHistory });
     } catch (err) {
       setResult(null);
-      setApiError(
-        `Could not reach ScamShield API at ${API_BASE_URL} (${err.message}). Make sure the FastAPI server is running.`
-      );
+      setApiError(formatApiError(err));
     } finally {
       setIsLoading(false);
     }
@@ -165,7 +163,7 @@ export default function App() {
       await recordAnalysisOutcome(analysis, tabOverride || activeTab);
     } catch (err) {
       setResult(null);
-      setApiError(err.message || 'Upload scan failed.');
+      setApiError(formatApiError(err));
     } finally {
       setIsLoading(false);
     }

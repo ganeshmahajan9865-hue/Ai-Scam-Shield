@@ -1,9 +1,18 @@
-const rawApiBase = (import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+const LOOPBACK_URL_RE = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])\b/i;
+
+function isRemoteHostedOrigin() {
+  if (typeof window === 'undefined') return false;
+  const host = window.location?.hostname || '';
+  return Boolean(host) && host !== 'localhost' && host !== '127.0.0.1' && host !== '::1';
+}
+
+const envApiBase = (import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const rawApiBase = envApiBase || (isRemoteHostedOrigin() ? '/api' : 'http://127.0.0.1:8000');
 export const API_BASE_URL =
   typeof window !== 'undefined' &&
   window.location?.protocol === 'https:' &&
   rawApiBase.startsWith('http://') &&
-  !/^http:\/\/(localhost|127\.0\.0\.1)\b/i.test(rawApiBase)
+  !LOOPBACK_URL_RE.test(rawApiBase)
     ? rawApiBase.replace(/^http:\/\//, 'https://')
     : rawApiBase;
 
@@ -170,6 +179,31 @@ export const LANGUAGE_OPTIONS = [
   { code: 'mr', label: 'मराठी (Marathi)' },
 ];
 
+export function isMissingRemoteApiConfig() {
+  return isRemoteHostedOrigin() && LOOPBACK_URL_RE.test(API_BASE_URL);
+}
+
+function getMissingApiConfigMessage() {
+  return `VITE_API_URL is pointing to ${API_BASE_URL} on a deployed site. Set VITE_API_URL to /api (or remove it to use /api automatically) in Vercel Environment Variables and redeploy.`;
+}
+
+function assertApiConfigured() {
+  if (isMissingRemoteApiConfig()) {
+    throw new Error(getMissingApiConfigMessage());
+  }
+}
+
+export function formatApiError(err) {
+  if (isMissingRemoteApiConfig()) {
+    return getMissingApiConfigMessage();
+  }
+  const message = err?.message || 'Request failed.';
+  if (err instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(message)) {
+    return `Could not reach ScamShield API at ${API_BASE_URL} (${message}). Make sure the backend server is running and FRONTEND_ORIGINS / CORS allows this site.`;
+  }
+  return message;
+}
+
 async function parseApiResponse(response, originalText, tab) {
   if (!response.ok) {
     let detail = `Server returned status ${response.status}`;
@@ -203,6 +237,7 @@ export async function scanWithApi(text, tab, language = 'en') {
     throw new Error(`Input exceeds the ${maxLen.toLocaleString()} character limit.`);
   }
 
+  assertApiConfigured();
   const endpoint = TAB_TO_ENDPOINT[tab] || '/scan/message';
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     method: 'POST',
@@ -227,7 +262,9 @@ export async function scanFileWithApi(file, tab, language = 'en') {
     throw new Error('Uploaded file exceeds the 256 KB size limit.');
   }
 
+  assertApiConfigured();
   const previewText = (await file.text()).trim().slice(0, MAX_TEXT_LENGTH);
+  assertApiConfigured();
   const form = new FormData();
   form.append('file', file);
   form.append('channel', TAB_TO_CHANNEL[tab] || 'message');
@@ -255,6 +292,7 @@ export async function scanScreenshotWithApi(file, tab, language = 'en') {
     throw new Error('Screenshot exceeds the 4 MB size limit.');
   }
 
+  assertApiConfigured();
   const form = new FormData();
   form.append('file', file);
   form.append('channel', TAB_TO_CHANNEL[tab] || 'message');
@@ -282,6 +320,7 @@ export async function scanVoiceAudioWithApi(file, language = 'en') {
     throw new Error('Audio file exceeds the 5 MB size limit.');
   }
 
+  assertApiConfigured();
   const form = new FormData();
   form.append('file', file);
   form.append('language', language);

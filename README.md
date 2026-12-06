@@ -37,7 +37,26 @@ npm install
 npm run dev
 ```
 
-## Deployment (Render + Vercel)
+## Deployment (Option 1: Both Frontend + Backend on Vercel via Vercel Services — Beta)
+
+Root [vercel.json](vercel.json) configures **Vercel Services** *(Beta on all plans)* to build and serve both `frontend/` (Vite React SPA) and `backend/` (FastAPI on Fluid Compute Python) together on one Vercel URL, routing `/api/*` to FastAPI and `/*` to the frontend.
+
+1. In **Vercel Dashboard → Project Settings → General → Root Directory**, leave **Root Directory empty** (repo root) so Vercel uses root [vercel.json](vercel.json).
+2. In **Vercel Dashboard → Settings → Environment Variables**, add:
+   - `VITE_API_URL` = `/api` *(also the automatic default on deployed origins if omitted)*
+   - `VITE_SUPABASE_URL` = `https://gdpbnqqqznnllwthnxvw.supabase.co`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY` = your Supabase publishable key
+   - `GEMINI_API_KEY` = your Gemini API key
+   - `GOOGLE_API_KEY` = your Google API key
+   - `GEMINI_PROJECT_NAME` = `projects/896923482438`
+   - `GEMINI_PROJECT_NUMBER` = `896923482438`
+   - `SUPABASE_URL` = `https://gdpbnqqqznnllwthnxvw.supabase.co`
+   - `SUPABASE_PUBLISHABLE_KEY` = your Supabase publishable key
+   - `SUPABASE_ANON_KEY` = your Supabase anon key
+   - Optional: `GOOGLE_SAFE_BROWSING_API_KEY`, `ENFORCE_HTTPS=true`, `RATE_LIMIT_ENABLED=true`
+3. Deploy (or **Deployments → Redeploy**), then verify `https://<your-vercel-app>.vercel.app/api/health` returns `{"status":"ok",...}` and add your Vercel URL to Supabase **Authentication → URL Configuration** (`Site URL` and `Redirect URLs`).
+
+## Deployment (Option 2: Render + Vercel)
 
 ### 1. Push repository to GitHub
 

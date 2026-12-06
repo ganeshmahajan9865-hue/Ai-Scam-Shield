@@ -1,10 +1,19 @@
+import importlib.util
 import os
 import sys
+import types
 from pathlib import Path
 
-_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
-if _REPO_ROOT not in sys.path:
-    sys.path.insert(0, _REPO_ROOT)
+_THIS_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _THIS_DIR.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+if importlib.util.find_spec("backend") is None:
+    if str(_THIS_DIR) not in sys.path:
+        sys.path.insert(0, str(_THIS_DIR))
+    _backend_pkg = types.ModuleType("backend")
+    _backend_pkg.__path__ = [str(_THIS_DIR)]
+    sys.modules["backend"] = _backend_pkg
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -42,7 +51,7 @@ app.add_middleware(SecurityMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[*DEFAULT_ORIGINS, *extra_origins],
-    allow_origin_regex=r"^(chrome-extension://[a-z]{32}|https://ai-scam-shield-frontend(-[a-z0-9-]+)?\.vercel\.app)$",
+    allow_origin_regex=r"^(chrome-extension://[a-z]{32}|https://ai-scam-shield(-[a-z0-9-]+)?\.vercel\.app)$",
     allow_credentials=True,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
