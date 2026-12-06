@@ -42,7 +42,7 @@ app.add_middleware(SecurityMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[*DEFAULT_ORIGINS, *extra_origins],
-    allow_origin_regex=r"^chrome-extension://[a-z]{32}$",
+    allow_origin_regex=r"^(chrome-extension://[a-z]{32}|https://ai-scam-shield-frontend(-[a-z0-9-]+)?\.vercel\.app)$",
     allow_credentials=True,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],

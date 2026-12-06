@@ -87,15 +87,20 @@ def test_blank_text_rejected():
 
 
 def test_cors_allows_vite_frontend():
-    res = client.options(
-        "/scan/message",
-        headers={
-            "Origin": "http://localhost:5173",
-            "Access-Control-Request-Method": "POST",
-        },
-    )
-    assert res.status_code == 200
-    assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    for origin in [
+        "http://localhost:5173",
+        "https://ai-scam-shield-frontend.vercel.app",
+        "https://ai-scam-shield-frontend-a056jsv7p.vercel.app",
+    ]:
+        res = client.options(
+            "/scan/message",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        assert res.status_code == 200
+        assert res.headers.get("access-control-allow-origin") == origin
 
 
 def test_url_service_checks_and_ssrf_guard():
