@@ -16,6 +16,19 @@ const LEVEL_STYLES = {
   },
 };
 
+function signalTone(signal) {
+  if (signal.status === 'unavailable') {
+    return 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant';
+  }
+  if ((signal.score ?? 0) >= 60) {
+    return 'bg-danger-container text-on-danger-container';
+  }
+  if ((signal.score ?? 0) >= 30) {
+    return 'bg-warning-container text-on-warning-container';
+  }
+  return 'bg-safe-container text-on-safe-container';
+}
+
 export default function ResultCard({ result }) {
   if (!result) return null;
   const tone = LEVEL_STYLES[result.level];
@@ -53,6 +66,56 @@ export default function ResultCard({ result }) {
           />
         </div>
       </div>
+
+      {Array.isArray(result.signals) && result.signals.length > 0 && (
+        <article className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
+          <header className="flex items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span
+                className="material-symbols-outlined text-title-lg text-light-primary dark:text-dark-primary"
+                aria-hidden="true"
+              >
+                analytics
+              </span>
+              <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                Security check breakdown
+              </h3>
+            </div>
+            <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Re-weighted across available checks
+            </span>
+          </header>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+            {result.signals.map((sig) => {
+              const isUnavailable = sig.status === 'unavailable';
+              const weightPct = Math.round(sig.effective_weight * 100);
+              const basePct = Math.round(sig.base_weight * 100);
+              return (
+                <div
+                  key={sig.key}
+                  className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-sm flex flex-col gap-1"
+                >
+                  <div className="flex items-center justify-between gap-gutter-sm">
+                    <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                      {sig.label}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded font-mono text-label-sm tabular-nums ${signalTone(sig)}`}>
+                      {isUnavailable ? 'unavailable' : `${sig.score}/100`}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-gutter-sm text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <span>{sig.detail}</span>
+                    <span className="font-mono shrink-0 tabular-nums">
+                      {isUnavailable ? `base ${basePct}%` : `${weightPct}% weight`}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </article>
+      )}
 
       {result.highlight.count > 0 && (
         <article className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
@@ -111,15 +174,22 @@ export default function ResultCard({ result }) {
                   <span className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface break-all">
                     {item.host}
                   </span>
-                  <span
-                    className={`px-2 py-0.5 rounded font-mono text-label-sm ${
-                      item.protocol === 'HTTPS'
-                        ? 'bg-safe-container text-on-safe-container'
-                        : 'bg-danger-container text-on-danger-container'
-                    }`}
-                  >
-                    {item.protocol}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {typeof item.domain_age_days === 'number' && (
+                      <span className="px-2 py-0.5 rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-mono text-label-sm tabular-nums">
+                        {item.domain_age_days}d old
+                      </span>
+                    )}
+                    <span
+                      className={`px-2 py-0.5 rounded font-mono text-label-sm ${
+                        item.protocol === 'HTTPS'
+                          ? 'bg-safe-container text-on-safe-container'
+                          : 'bg-danger-container text-on-danger-container'
+                      }`}
+                    >
+                      {item.protocol}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">

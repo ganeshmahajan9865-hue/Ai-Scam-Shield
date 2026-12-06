@@ -7,7 +7,7 @@ import Reasons from './components/Reasons';
 import Actions from './components/Actions';
 import History from './components/History';
 import Learn from './components/Learn';
-import { TAB_CONFIG, analyzeInput } from './utils/analyzer';
+import { API_BASE_URL, TAB_CONFIG, scanWithApi } from './utils/analyzer';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('msg');
@@ -15,6 +15,8 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [isDark, setIsDark] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [apiError, setApiError] = useState('');
   const [activeNav, setActiveNav] = useState('checker-section');
   const [exampleIdx, setExampleIdx] = useState({ msg: 0, web: 0, mail: 0, offer: 0 });
   const inputRef = useRef(null);
@@ -24,36 +26,47 @@ export default function App() {
     document.documentElement.classList.toggle('dark', isDark);
   }, [isDark]);
 
-  const runAnalysis = (textToScan, tabToScan, { skipHistory = false } = {}) => {
+  const runAnalysis = async (textToScan, tabToScan, { skipHistory = false } = {}) => {
     const trimmed = textToScan.trim();
     if (!trimmed) {
       inputRef.current?.focus();
       return;
     }
 
-    const analysis = analyzeInput(trimmed, tabToScan);
-    if (!analysis) return;
+    setIsLoading(true);
+    setApiError('');
 
-    setResult(analysis);
+    try {
+      const analysis = await scanWithApi(trimmed, tabToScan);
+      setResult(analysis);
 
-    if (!skipHistory) {
-      const entry = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        tab: tabToScan,
-        tabLabel: TAB_CONFIG[tabToScan].shortLabel,
-        score: analysis.score,
-        category: analysis.category,
-        fullText: trimmed,
-        snippet: trimmed.length > 64 ? `${trimmed.slice(0, 64)}…` : trimmed,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      };
-      setHistory((prev) => [entry, ...prev].slice(0, 5));
+      if (!skipHistory) {
+        const entry = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          tab: tabToScan,
+          tabLabel: TAB_CONFIG[tabToScan].shortLabel,
+          score: analysis.score,
+          category: analysis.category,
+          fullText: trimmed,
+          snippet: trimmed.length > 64 ? `${trimmed.slice(0, 64)}…` : trimmed,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+        setHistory((prev) => [entry, ...prev].slice(0, 5));
+      }
+    } catch (err) {
+      setResult(null);
+      setApiError(
+        `Could not reach ScamShield API at ${API_BASE_URL} (${err.message}). Make sure the FastAPI server is running.`
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleSelectTab = (tabId) => {
     setActiveTab(tabId);
     setResult(null);
+    setApiError('');
   };
 
   const handleTryExample = () => {
@@ -68,6 +81,7 @@ export default function App() {
   const handleClear = () => {
     setInputText('');
     setResult(null);
+    setApiError('');
     inputRef.current?.focus();
   };
 
@@ -101,6 +115,7 @@ export default function App() {
           onSelectTab={handleSelectTab}
           onTryExample={handleTryExample}
           onCheckNow={() => runAnalysis(inputText, activeTab)}
+          isLoading={isLoading}
         />
 
         <main className="flex-1 p-page-margin md:p-gutter-xl grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_296px] gap-gutter-lg items-start">
@@ -112,8 +127,20 @@ export default function App() {
               onClear={handleClear}
               onSubmit={() => runAnalysis(inputText, activeTab)}
               inputRef={inputRef}
-              showReadyState={!result}
+              showReadyState={!result && !apiError}
             />
+
+            {apiError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-danger bg-danger-container text-on-danger-container dark:border-dark-tertiary dark:bg-dark-tertiary-container dark:text-dark-on-tertiary-container p-gutter-md flex items-start gap-gutter-sm"
+              >
+                <span className="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">
+                  cloud_off
+                </span>
+                <p className="font-body text-body-md">{apiError}</p>
+              </div>
+            )}
 
             {result && (
               <div aria-live="polite" className="flex flex-col gap-gutter-md result-enter">

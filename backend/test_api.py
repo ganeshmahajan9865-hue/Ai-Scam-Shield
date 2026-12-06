@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 
 from backend.main import app
 from backend.nlp_service import check_text_rules, get_plain_language_reasons
+from backend.risk_engine import BASE_WEIGHTS, combine_risk_scores
 from backend.url_service import (
     SSRFBlockedError,
     assert_safe_outbound_url,
@@ -129,11 +130,49 @@ def test_url_service_checks_and_ssrf_guard():
     assert age_days is not None and age_days > 3650, f"Unexpected google.com age: {age_days}"
 
 
+def test_risk_engine_weights_and_unavailable_reweighting():
+    assert abs(sum(BASE_WEIGHTS.values()) - 1.0) < 1e-9
+
+    # 1. Message with no URL -> url and threat_lists must be "unavailable" and ML+language re-weighted
+    no_url = combine_risk_scores(
+        "URGENT: Share your 6-digit OTP and PIN immediately to receive ₹15,000 cashback!",
+        "message",
+        enable_network_lookups=False,
+    )
+    sig_map = {s.key: s for s in no_url.signals}
+    assert sig_map["ml"].status == "available" and sig_map["ml"].score is not None
+    assert sig_map["language"].status == "available" and sig_map["language"].score is not None
+    assert sig_map["url"].status == "unavailable" and sig_map["url"].score is None
+    assert sig_map["threat_lists"].status == "unavailable" and sig_map["threat_lists"].score is None
+    assert abs((sig_map["ml"].effective_weight + sig_map["language"].effective_weight) - 1.0) < 1e-3
+    assert no_url.level == "danger"
+
+    # 2. Website scan -> ml and language are "unavailable", url + threat_lists re-weighted (62.5% / 37.5%)
+    web_phish = combine_risk_scores("https://appopener.com/web/plfjl4zof", "website", enable_network_lookups=False)
+    web_sigs = {s.key: s for s in web_phish.signals}
+    assert web_sigs["ml"].status == "unavailable"
+    assert web_sigs["language"].status == "unavailable"
+    assert web_sigs["url"].status == "available" and abs(web_sigs["url"].effective_weight - 0.625) < 1e-3
+    assert web_sigs["threat_lists"].status == "available" and web_sigs["threat_lists"].score == 100
+    assert web_phish.score >= 85 and web_phish.level == "danger"
+
+    # 3. Message WITH URL -> all 4 checks available
+    msg_with_url = combine_risk_scores(
+        "Your bank account will be blocked today. Verify KYC immediately at http://secure-bank-kyc.xyz/login and send OTP.",
+        "message",
+        enable_network_lookups=False,
+    )
+    assert all(s.status == "available" for s in msg_with_url.signals)
+    assert len(msg_with_url.highlights) > 0
+    assert msg_with_url.level == "danger"
+
+
 if __name__ == "__main__":
     test_nlp_rule_checks()
     test_url_service_checks_and_ssrf_guard()
+    test_risk_engine_weights_and_unavailable_reweighting()
     test_health()
     test_scan_routes_return_expected_shape()
     test_blank_text_rejected()
     test_cors_allows_vite_frontend()
-    print("All NLP rule, URL/SSRF, backend API, and CORS tests passed.")
+    print("All NLP rule, URL/SSRF, risk engine, backend API, and CORS tests passed.")

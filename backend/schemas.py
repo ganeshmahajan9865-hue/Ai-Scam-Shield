@@ -31,10 +31,31 @@ class LinkItem(BaseModel):
     known_bad_source: str | None = None
 
 
+class HighlightSpan(BaseModel):
+    start: int
+    end: int
+    severity: Literal["high", "warn", "safe"]
+
+
+class SignalCheck(BaseModel):
+    key: Literal["ml", "language", "url", "threat_lists"]
+    label: str
+    status: Literal["available", "unavailable"]
+    score: int | None = None
+    base_weight: float
+    effective_weight: float
+    detail: str
+
+
 class ScanResponse(BaseModel):
     score: int = Field(..., ge=0, le=100)
     level: Literal["safe", "warning", "danger"]
+    title: str
+    subtitle: str
+    icon: str
     category: str
     reasons: list[ReasonItem]
     actions: list[str]
     links: list[LinkItem] = []
+    signals: list[SignalCheck] = []
+    highlights: list[HighlightSpan] = []

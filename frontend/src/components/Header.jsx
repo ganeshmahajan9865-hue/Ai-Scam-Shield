@@ -1,6 +1,6 @@
 import Tabs from './Tabs';
 
-export default function Header({ activeTab, onSelectTab, onTryExample, onCheckNow }) {
+export default function Header({ activeTab, onSelectTab, onTryExample, onCheckNow, isLoading }) {
   return (
     <header className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant px-page-margin md:px-gutter-xl pt-gutter-lg">
       <div className="flex flex-col gap-gutter-md">
@@ -12,32 +12,34 @@ export default function Header({ activeTab, onSelectTab, onTryExample, onCheckNo
               </h1>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span className="w-1.5 h-1.5 rounded-full bg-safe dark:bg-dark-primary" aria-hidden="true" />
-                AI local check
+                ML + Rule API
               </span>
             </div>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose text-pretty">
-              Paste a message, link, email or offer you received. Our AI pattern engine tells you if it looks risky,
-              highlights red flags, and shows what to do next.
+              Paste a message, link, email or offer you received. Our AI security API combines ML, language rules, URL
+              inspection, and threat lists to explain the risk.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-gutter-sm">
             <button
               type="button"
+              disabled={isLoading}
               onClick={onTryExample}
-              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-primary dark:text-dark-primary font-label text-label-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary transition-colors duration-state-change ease-state-change"
+              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-primary dark:text-dark-primary font-label text-label-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary transition-colors duration-state-change ease-state-change"
             >
               <span>Try an example</span>
             </button>
             <button
               type="button"
+              disabled={isLoading}
               onClick={onCheckNow}
-              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container dark:hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary transition-colors duration-state-change ease-state-change"
+              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container dark:hover:opacity-90 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary transition-colors duration-state-change ease-state-change"
             >
               <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-                search_check
+                {isLoading ? 'hourglass_top' : 'search_check'}
               </span>
-              <span>Check now</span>
+              <span>{isLoading ? 'Checking...' : 'Check now'}</span>
             </button>
           </div>
         </div>
