@@ -1,5 +1,6 @@
 import inspect
 import os
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -130,8 +131,18 @@ def test_url_service_checks_and_ssrf_guard():
     assert check_phishtank("https://appopener.com/web/plfjl4zof") is True
     assert check_phishtank("https://www.onlinesbi.sbi/") is False
 
-    # RDAP/WHOIS domain age lookup on established domain
-    age_days = get_domain_age_days("google.com")
+    # RDAP/WHOIS domain age parsing with mocked RDAP payload (deterministic offline test)
+    get_domain_age_days.cache_clear()
+
+    class _FakeResp:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"events": [{"eventAction": "registration", "eventDate": "1997-09-15T04:00:00Z"}]}
+
+    with patch("backend.url_service.requests.get", return_value=_FakeResp()):
+        age_days = get_domain_age_days("google.com")
     assert age_days is not None and age_days > 3650, f"Unexpected google.com age: {age_days}"
 
 

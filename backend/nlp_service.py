@@ -82,7 +82,7 @@ TEXT_RULES: tuple[TextRule, ...] = (
     TextRule(
         id="advance_fees",
         pattern=re.compile(
-            r"\b(registration fees?|processing fees?|clearance fees?|security fees?|pay (only )?(rs\.?|₹|inr)?\s?\d+|refundable|advance)\b|pay ₹|pay rs",
+            r"\b(registration fees?|processing fees?|clearance fees?|security fees?|pay (only )?(rs\.?|₹|inr)?\s?\d+|deposit(?:ing)?\s+(?:rs\.?|₹|inr)?\s?\d+|prepaid\s+(?:merchant\s+)?(?:orders?|tasks?)|refundable|advance)\b|pay ₹|pay rs",
             re.IGNORECASE,
         ),
         weight=38,
@@ -104,7 +104,7 @@ TEXT_RULES: tuple[TextRule, ...] = (
     TextRule(
         id="fake_earnings",
         pattern=re.compile(
-            r"\b(work from home|earn ₹?\s?\d+.*(daily|per day|weekly)|no experience|guaranteed (return|profit)|double your money|risk[- ]free|crypto|trading tips)\b",
+            r"\b(work from home|part[- ]time\s+(?:task\s+)?job|earn\s+\d+%\s+(?:guaranteed\s+)?commission|earn ₹?\s?\d+.*(daily|per day|weekly)|no experience|guaranteed (return|profit)|double your money|risk[- ]free|crypto|trading tips)\b",
             re.IGNORECASE,
         ),
         weight=28,
@@ -137,6 +137,12 @@ TEXT_RULES: tuple[TextRule, ...] = (
 )
 
 
+SAFE_CREDENTIAL_WARNING_RE = re.compile(
+    r"(never|do not|don't|dont)\s+(share|disclose|give|reveal|ask(?:\s+you)?\s+for)\b",
+    re.IGNORECASE,
+)
+
+
 def check_text_rules(text: str) -> RuleCheckResult:
     """Evaluate text against scam rules and return score, plain-language reasons, and matched spans."""
     score = 0
@@ -146,6 +152,12 @@ def check_text_rules(text: str) -> RuleCheckResult:
 
     for rule in TEXT_RULES:
         matches = list(rule.pattern.finditer(text))
+        if rule.id == "otp_requests" and matches:
+            matches = [
+                m
+                for m in matches
+                if not SAFE_CREDENTIAL_WARNING_RE.search(text[max(0, m.start() - 40) : m.start()])
+            ]
         if not matches:
             continue
 
