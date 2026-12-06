@@ -1,116 +1,11 @@
 import re
 from typing import Literal
-from urllib.parse import urlparse
 
 from backend.nlp_service import check_text_rules
-from backend.schemas import LinkItem, ReasonItem, ScanResponse
+from backend.schemas import ReasonItem, ScanResponse
+from backend.url_service import BRANDS, OFFICIAL_DOMAINS_RE, inspect_links
 
 ScanType = Literal["message", "website", "email", "offer"]
-
-URL_RE = re.compile(r"(https?://[^\s<>\"')]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)+/[^\s]*)", re.IGNORECASE)
-BARE_DOMAIN_RE = re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)+([:/?#][^\s]*)?$", re.IGNORECASE)
-BAD_TLD_RE = re.compile(r"\.(xyz|top|click|live|icu|buzz|tk|ml|gq|cf|rest|work|shop|vip|loan)$", re.IGNORECASE)
-SHORTENERS_RE = re.compile(r"(^|\.)(bit\.ly|tinyurl\.com|t\.co|cutt\.ly|rb\.gy|is\.gd)$", re.IGNORECASE)
-OFFICIAL_DOMAINS_RE = re.compile(
-    r"(^|\.)(sbi\.co\.in|onlinesbi\.sbi|hdfcbank\.com|icicibank\.com|axisbank\.com|paytm\.com|phonepe\.com|amazon\.in|amazon\.com|flipkart\.com|google\.com|apple\.com|microsoft\.com|netflix\.com|irctc\.co\.in|uidai\.gov\.in)$",
-    re.IGNORECASE,
-)
-BRANDS = (
-    "sbi", "hdfc", "icici", "axis", "paytm", "phonepe", "gpay",
-    "amazon", "flipkart", "google", "apple", "microsoft", "netflix",
-    "bank", "irctc", "uidai", "aadhaar",
-)
-
-
-def _inspect_links(text: str, reasons: list[ReasonItem], allow_bare_domain: bool) -> tuple[int, int, list[LinkItem]]:
-    raw_urls = [m.group(0) for m in URL_RE.finditer(text)]
-    if allow_bare_domain and not raw_urls:
-        trimmed = text.strip()
-        if BARE_DOMAIN_RE.match(trimmed):
-            raw_urls = [trimmed]
-
-    inspected: list[LinkItem] = []
-    max_score = 0
-
-    for raw in raw_urls[:5]:
-        candidate = raw if re.match(r"^https?:", raw, re.IGNORECASE) else f"http://{raw}"
-        try:
-            parsed = urlparse(candidate)
-        except ValueError:
-            continue
-
-        host = (parsed.hostname or "").lower()
-        if not host:
-            continue
-
-        flags: list[str] = []
-        s = 0
-
-        if re.match(r"^\d+\.\d+\.\d+\.\d+$", host):
-            s += 35
-            flags.append("Numeric IP")
-            reasons.append(ReasonItem(tag="Link risk", severity="high", msg="The link uses a number address instead of a normal website name."))
-
-        if parsed.scheme.lower() == "http":
-            s += 14
-            flags.append("Unencrypted HTTP")
-            reasons.append(ReasonItem(tag="Insecure", severity="warn", msg="The link is not on a secure connection (no padlock)."))
-
-        if BAD_TLD_RE.search(host):
-            s += 22
-            tld = host.split(".")[-1]
-            flags.append(f".{tld} TLD")
-            reasons.append(ReasonItem(tag="Throwaway domain", severity="high", msg=f"The website ending (“.{tld}”) is often used by throwaway scam sites."))
-
-        if "xn--" in host:
-            s += 25
-            flags.append("Look-alike characters")
-            reasons.append(ReasonItem(tag="Spoofing", severity="high", msg="The website name uses look-alike characters to copy a real one."))
-
-        if host.count("-") >= 2:
-            s += 14
-            flags.append("Many hyphens")
-            reasons.append(ReasonItem(tag="Suspicious name", severity="warn", msg="The website name has many dashes, which is common in fake sites."))
-
-        if SHORTENERS_RE.search(host):
-            s += 18
-            flags.append("Shortened URL")
-            reasons.append(ReasonItem(tag="Hidden target", severity="warn", msg="The link is shortened, so you can’t see where it really goes."))
-
-        if "@" in parsed.netloc:
-            s += 25
-            flags.append("@ redirect")
-            reasons.append(ReasonItem(tag="Hidden target", severity="high", msg="The link hides its real destination using an @ sign."))
-
-        if re.search(r"login|verify|secure|update|kyc|reward|claim|account|confirm", host + parsed.path, re.IGNORECASE):
-            s += 16
-            flags.append("Lure keyword")
-            reasons.append(ReasonItem(tag="Phishing lure", severity="warn", msg="The link contains words like “login” or “verify” to look official."))
-
-        is_official = bool(OFFICIAL_DOMAINS_RE.search(host))
-        if any(b in host for b in BRANDS) and not is_official:
-            s += 26
-            flags.append("Brand impersonation")
-            reasons.append(ReasonItem(tag="Impersonation", severity="high", msg="The website name looks like a well-known brand, but it isn’t their official address."))
-
-        if len(host) > 35 or len(candidate) > 110:
-            s += 8
-            flags.append("Unusually long")
-            reasons.append(ReasonItem(tag="Obfuscation", severity="warn", msg="The link is unusually long."))
-
-        inspected.append(
-            LinkItem(
-                raw=raw,
-                host=host,
-                protocol=parsed.scheme.upper(),
-                official=is_official,
-                flags=flags,
-                score=s,
-            )
-        )
-        max_score = max(max_score, s)
-
-    return min(max_score, 80), len(raw_urls), inspected
 
 
 def _infer_category(reasons: list[ReasonItem], scan_type: ScanType, score: int) -> str:
@@ -138,7 +33,7 @@ def analyze_scan(text: str, scan_type: ScanType) -> ScanResponse:
         score += rule_result.score
         reasons.extend(rule_result.reasons)
 
-    link_score, url_count, inspected_links = _inspect_links(text, reasons, allow_bare_domain=(scan_type == "website"))
+    link_score, url_count, inspected_links = inspect_links(text, reasons, allow_bare_domain=(scan_type == "website"))
 
     if scan_type == "website" and url_count == 0:
         reasons.append(

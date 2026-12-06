@@ -2,6 +2,14 @@ from fastapi.testclient import TestClient
 
 from backend.main import app
 from backend.nlp_service import check_text_rules, get_plain_language_reasons
+from backend.url_service import (
+    SSRFBlockedError,
+    assert_safe_outbound_url,
+    check_phishtank,
+    get_domain_age_days,
+    inspect_links,
+    is_internal_ip,
+)
 
 client = TestClient(app)
 
@@ -83,10 +91,49 @@ def test_cors_allows_vite_frontend():
     assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
 
+def test_url_service_checks_and_ssrf_guard():
+    # Lexical checks (IP, dashes, strange ending, look-alike brand, shortener, missing HTTPS)
+    reasons = []
+    score, count, links = inspect_links(
+        "http://192.168.1.50/login http://sbi-kyc-update.xyz/verify https://bit.ly/claim http://paypa1-verify.top/auth",
+        reasons,
+        allow_bare_domain=True,
+        enable_network_lookups=False,
+    )
+    assert count == 4 and len(links) == 4 and score >= 60
+    all_flags = {flag for link in links for flag in link.flags}
+    assert "Internal / private address" in all_flags
+    assert ".xyz TLD" in all_flags
+    assert "Many dashes" in all_flags
+    assert "Shortened link" in all_flags
+    assert "Missing HTTPS" in all_flags
+    assert "Look-alike brand" in all_flags
+
+    # SSRF guard blocks loopback, private, link-local metadata, CGNAT, and IPv6 loopback
+    for blocked_ip in ["127.0.0.1", "10.0.0.1", "172.16.5.4", "192.168.1.1", "169.254.169.254", "100.64.0.1", "::1"]:
+        assert is_internal_ip(blocked_ip), f"Expected blocked IP: {blocked_ip}"
+
+    for unsafe_url in ["http://127.0.0.1/admin", "http://169.254.169.254/latest/meta-data/", "http://localhost:8000", "file:///etc/passwd"]:
+        try:
+            assert_safe_outbound_url(unsafe_url)
+            raise AssertionError(f"SSRF guard failed to block {unsafe_url}")
+        except SSRFBlockedError:
+            pass
+
+    # PhishTank known phishing URL lookup (local CSV, zero outbound request to target)
+    assert check_phishtank("https://appopener.com/web/plfjl4zof") is True
+    assert check_phishtank("https://www.onlinesbi.sbi/") is False
+
+    # RDAP/WHOIS domain age lookup on established domain
+    age_days = get_domain_age_days("google.com")
+    assert age_days is not None and age_days > 3650, f"Unexpected google.com age: {age_days}"
+
+
 if __name__ == "__main__":
     test_nlp_rule_checks()
+    test_url_service_checks_and_ssrf_guard()
     test_health()
     test_scan_routes_return_expected_shape()
     test_blank_text_rejected()
     test_cors_allows_vite_frontend()
-    print("All NLP rule, backend API, and CORS tests passed.")
+    print("All NLP rule, URL/SSRF, backend API, and CORS tests passed.")

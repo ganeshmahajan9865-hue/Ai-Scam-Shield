@@ -27,6 +27,8 @@ class LinkItem(BaseModel):
     official: bool
     flags: list[str]
     score: int
+    domain_age_days: int | None = None
+    known_bad_source: str | None = None
 
 
 class ScanResponse(BaseModel):
