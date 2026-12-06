@@ -8,8 +8,8 @@ const RETENTION_OPTIONS = [
 ];
 
 export default function Sidebar({
-  activeNav,
-  onSelectNav,
+  activePage,
+  onSelectPage,
   historyCount,
   isDark,
   onToggleTheme,
@@ -31,10 +31,10 @@ export default function Sidebar({
   const [showAuthForm, setShowAuthForm] = useState(false);
 
   const navItems = [
-    { id: 'checker-section', icon: 'search_check', label: 'Scam Checker' },
-    { id: 'tricks-section', icon: 'warning', label: 'Common Tricks' },
-    { id: 'rule-section', icon: 'shield', label: 'One Simple Rule' },
-    { id: 'history-section', icon: 'history', label: 'Scan History', count: historyCount },
+    { id: 'checker', icon: 'search_check', label: 'Scam Checker' },
+    { id: 'dashboard', icon: 'bar_chart', label: 'Dashboard' },
+    { id: 'history', icon: 'history', label: 'History', count: historyCount },
+    { id: 'learn', icon: 'menu_book', label: 'Learn' },
   ];
 
   const activeCls =
@@ -98,18 +98,34 @@ export default function Sidebar({
           </div>
         </div>
 
+        <nav aria-label="Mobile workspace navigation" className="flex lg:hidden flex-wrap gap-1.5">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectPage(item.id)}
+              className={`px-2.5 py-1.5 rounded font-label text-xs ${
+                activePage === item.id ? activeCls : inactiveCls
+              }`}
+            >
+              {item.label}
+              {typeof item.count === 'number' ? ` (${item.count})` : ''}
+            </button>
+          ))}
+        </nav>
+
         <nav aria-label="Workspace navigation" className="hidden lg:flex flex-col gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-sm text-light-on-primary-container dark:text-dark-on-surface-variant uppercase px-gutter-sm mb-1">
-              Workspace
+              Pages
             </span>
             {navItems.map((item) => (
-              <a
+              <button
                 key={item.id}
-                href={`#${item.id}`}
-                onClick={() => onSelectNav(item.id)}
-                className={`flex items-center justify-between gap-gutter-sm px-gutter-sm py-2 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change ${
-                  activeNav === item.id ? activeCls : inactiveCls
+                type="button"
+                onClick={() => onSelectPage(item.id)}
+                className={`w-full text-left flex items-center justify-between gap-gutter-sm px-gutter-sm py-2 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+                  activePage === item.id ? activeCls : inactiveCls
                 }`}
               >
                 <span className="flex items-center gap-gutter-sm">
@@ -121,7 +137,7 @@ export default function Sidebar({
                 {typeof item.count === 'number' && (
                   <span className="font-mono text-mono-md tabular-nums opacity-80">{item.count}</span>
                 )}
-              </a>
+              </button>
             ))}
           </div>
 
@@ -129,12 +145,10 @@ export default function Sidebar({
             <span className="font-label text-label-sm text-light-on-primary-container dark:text-dark-on-surface-variant uppercase px-gutter-sm mb-1">
               Support
             </span>
-            <a
-              href="#helpline-section"
-              onClick={() => onSelectNav('helpline-section')}
-              className={`flex items-center justify-between gap-gutter-sm px-gutter-sm py-2 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change ${
-                activeNav === 'helpline-section' ? activeCls : inactiveCls
-              }`}
+            <button
+              type="button"
+              onClick={() => onSelectPage('learn')}
+              className={`w-full text-left flex items-center justify-between gap-gutter-sm px-gutter-sm py-2 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change ${inactiveCls}`}
             >
               <span className="flex items-center gap-gutter-sm">
                 <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
@@ -143,7 +157,7 @@ export default function Sidebar({
                 <span>Helpline</span>
               </span>
               <span className="font-mono text-mono-md tabular-nums">1930</span>
-            </a>
+            </button>
           </div>
         </nav>
 

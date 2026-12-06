@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 const FEEDBACK_CHOICES = [
-  { verdict: 'accurate', label: 'Accurate' },
+  { verdict: 'accurate', label: 'Yes, right' },
   { verdict: 'false_positive', label: 'False alarm' },
   { verdict: 'missed_scam', label: 'Missed a scam' },
 ];
@@ -48,7 +48,7 @@ export default function Actions({ actions, isSignedIn, onSubmitFeedback }) {
         <div className="pt-gutter-sm mt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Was this result accurate?
+              Was this right?
             </span>
             {isSignedIn ? (
               submittedVerdict ? (

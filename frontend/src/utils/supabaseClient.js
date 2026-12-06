@@ -103,7 +103,7 @@ export async function fetchOwnScans() {
     .from('scans')
     .select('id, channel, input_preview, score, level, category, expires_at, created_at')
     .order('created_at', { ascending: false })
-    .limit(10);
+    .limit(50);
   if (error) throw error;
 
   const tabLabels = { msg: 'Message', web: 'Website link', mail: 'Email', offer: 'Offer or job' };
@@ -115,6 +115,7 @@ export async function fetchOwnScans() {
       tab,
       tabLabel: tabLabels[tab],
       score: row.score,
+      level: row.level,
       category: row.category,
       fullText: row.input_preview,
       snippet: row.input_preview.length > 64 ? `${row.input_preview.slice(0, 64)}…` : row.input_preview,

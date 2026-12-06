@@ -7,6 +7,9 @@ import Reasons from './components/Reasons';
 import Actions from './components/Actions';
 import History from './components/History';
 import Learn from './components/Learn';
+import DashboardPage from './components/DashboardPage';
+import HistoryPage from './components/HistoryPage';
+import LearnPage from './components/LearnPage';
 import { API_BASE_URL, TAB_CONFIG, scanWithApi } from './utils/analyzer';
 import {
   clearOwnScans,
@@ -21,6 +24,7 @@ import {
 } from './utils/supabaseClient';
 
 export default function App() {
+  const [activePage, setActivePage] = useState('checker');
   const [activeTab, setActiveTab] = useState('msg');
   const [inputText, setInputText] = useState('');
   const [result, setResult] = useState(null);
@@ -29,7 +33,6 @@ export default function App() {
   const [language, setLanguage] = useState('en');
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState('');
-  const [activeNav, setActiveNav] = useState('checker-section');
   const [exampleIdx, setExampleIdx] = useState({ msg: 0, web: 0, mail: 0, offer: 0 });
 
   // Supabase Auth & Privacy state
@@ -117,13 +120,14 @@ export default function App() {
           tab: tabToScan,
           tabLabel: TAB_CONFIG[tabToScan].shortLabel,
           score: analysis.score,
+          level: analysis.level,
           category: analysis.category,
           fullText: trimmed,
           snippet: trimmed.length > 64 ? `${trimmed.slice(0, 64)}…` : trimmed,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           savedToCloud: Boolean(savedRow?.id),
         };
-        setHistory((prev) => [entry, ...prev].slice(0, 10));
+        setHistory((prev) => [entry, ...prev].slice(0, 50));
       }
     } catch (err) {
       setResult(null);
@@ -158,17 +162,19 @@ export default function App() {
   };
 
   const handleTestTrick = (trick) => {
+    setActivePage('checker');
     setActiveTab(trick.sampleTab);
     setInputText(trick.sampleText);
     runAnalysis(trick.sampleText, trick.sampleTab);
-    checkerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => checkerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
   };
 
   const handleReloadHistory = (item) => {
+    setActivePage('checker');
     setActiveTab(item.tab);
     setInputText(item.fullText);
     runAnalysis(item.fullText, item.tab, { skipHistory: true });
-    checkerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => checkerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
   };
 
   const handleDeleteHistoryItem = async (item) => {
@@ -252,8 +258,8 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col lg:grid lg:grid-cols-[248px_1fr]">
       <Sidebar
-        activeNav={activeNav}
-        onSelectNav={setActiveNav}
+        activePage={activePage}
+        onSelectPage={setActivePage}
         historyCount={history.length}
         isDark={isDark}
         onToggleTheme={() => setIsDark((d) => !d)}
@@ -269,66 +275,103 @@ export default function App() {
       />
 
       <div className="flex flex-col min-w-0">
-        <Header
-          activeTab={activeTab}
-          onSelectTab={handleSelectTab}
-          onTryExample={handleTryExample}
-          onCheckNow={() => runAnalysis(inputText, activeTab)}
-          isLoading={isLoading}
-          language={language}
-          onChangeLanguage={handleChangeLanguage}
-        />
-
-        <main className="flex-1 p-page-margin md:p-gutter-xl grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_296px] gap-gutter-lg items-start">
-          <div id="checker-section" ref={checkerRef} className="min-w-0 flex flex-col gap-gutter-lg">
-            <InputBox
+        {activePage === 'checker' && (
+          <>
+            <Header
               activeTab={activeTab}
-              value={inputText}
-              onChange={setInputText}
-              onClear={handleClear}
-              onSubmit={() => runAnalysis(inputText, activeTab)}
-              inputRef={inputRef}
-              showReadyState={!result && !apiError}
+              onSelectTab={handleSelectTab}
+              onTryExample={handleTryExample}
+              onCheckNow={() => runAnalysis(inputText, activeTab)}
+              isLoading={isLoading}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
             />
 
-            {apiError && (
-              <div
-                role="alert"
-                className="rounded-lg border border-danger bg-danger-container text-on-danger-container dark:border-dark-tertiary dark:bg-dark-tertiary-container dark:text-dark-on-tertiary-container p-gutter-md flex items-start gap-gutter-sm"
-              >
-                <span className="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">
-                  cloud_off
-                </span>
-                <p className="font-body text-body-md">{apiError}</p>
-              </div>
-            )}
+            <main className="flex-1 p-page-margin md:p-gutter-xl grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_296px] gap-gutter-lg items-start">
+              <div id="checker-section" ref={checkerRef} className="min-w-0 flex flex-col gap-gutter-lg">
+                <InputBox
+                  activeTab={activeTab}
+                  value={inputText}
+                  onChange={setInputText}
+                  onClear={handleClear}
+                  onSubmit={() => runAnalysis(inputText, activeTab)}
+                  inputRef={inputRef}
+                  showReadyState={!result && !apiError}
+                />
 
-            {result && (
-              <div aria-live="polite" className="flex flex-col gap-gutter-md result-enter">
-                <ResultCard result={result} />
-                <Reasons reasons={result.reasons} />
-                <Actions
-                  key={result.dbScanId || result.fullText}
-                  actions={result.actions}
+                {apiError && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-danger bg-danger-container text-on-danger-container dark:border-dark-tertiary dark:bg-dark-tertiary-container dark:text-dark-on-tertiary-container p-gutter-md flex items-start gap-gutter-sm"
+                  >
+                    <span className="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">
+                      cloud_off
+                    </span>
+                    <p className="font-body text-body-md">{apiError}</p>
+                  </div>
+                )}
+
+                {result && (
+                  <div aria-live="polite" className="flex flex-col gap-gutter-md result-enter">
+                    <ResultCard result={result} />
+                    <Reasons reasons={result.reasons} />
+                    <Actions
+                      key={result.dbScanId || result.fullText}
+                      actions={result.actions}
+                      isSignedIn={Boolean(user)}
+                      onSubmitFeedback={handleSubmitFeedback}
+                    />
+                  </div>
+                )}
+
+                <History
+                  items={history.slice(0, 5)}
+                  onReload={handleReloadHistory}
+                  onDelete={handleDeleteHistoryItem}
+                  onClear={handleClearAllHistory}
                   isSignedIn={Boolean(user)}
-                  onSubmitFeedback={handleSubmitFeedback}
+                  dontSaveScans={dontSaveScans}
+                  retentionDays={retentionDays}
                 />
               </div>
-            )}
 
-            <History
+              <Learn onTestTrick={handleTestTrick} />
+            </main>
+          </>
+        )}
+
+        {activePage === 'dashboard' && (
+          <main className="flex-1 p-page-margin md:p-gutter-xl">
+            <DashboardPage
+              items={history}
+              onOpenChecker={() => setActivePage('checker')}
+              onOpenHistory={() => setActivePage('history')}
+              isSignedIn={Boolean(user)}
+              dontSaveScans={dontSaveScans}
+            />
+          </main>
+        )}
+
+        {activePage === 'history' && (
+          <main className="flex-1 p-page-margin md:p-gutter-xl">
+            <HistoryPage
               items={history}
               onReload={handleReloadHistory}
               onDelete={handleDeleteHistoryItem}
               onClear={handleClearAllHistory}
+              onOpenChecker={() => setActivePage('checker')}
               isSignedIn={Boolean(user)}
               dontSaveScans={dontSaveScans}
               retentionDays={retentionDays}
             />
-          </div>
+          </main>
+        )}
 
-          <Learn onTestTrick={handleTestTrick} />
-        </main>
+        {activePage === 'learn' && (
+          <main className="flex-1 p-page-margin md:p-gutter-xl">
+            <LearnPage onTestTrick={handleTestTrick} onOpenChecker={() => setActivePage('checker')} />
+          </main>
+        )}
       </div>
     </div>
   );
