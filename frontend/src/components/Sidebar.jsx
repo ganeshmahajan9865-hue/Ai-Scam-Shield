@@ -1,9 +1,40 @@
-export default function Sidebar({ activeNav, onSelectNav, historyCount, isDark, onToggleTheme }) {
+import { useState } from 'react';
+
+const RETENTION_OPTIONS = [
+  { days: 1, label: '1 day' },
+  { days: 7, label: '7 days' },
+  { days: 30, label: '30 days' },
+  { days: 90, label: '90 days' },
+];
+
+export default function Sidebar({
+  activeNav,
+  onSelectNav,
+  historyCount,
+  isDark,
+  onToggleTheme,
+  user,
+  authEnabled,
+  dontSaveScans,
+  retentionDays,
+  onToggleDontSave,
+  onChangeRetention,
+  onSignIn,
+  onSignUp,
+  onSignOut,
+}) {
+  const [authMode, setAuthMode] = useState('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authMsg, setAuthMsg] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [showAuthForm, setShowAuthForm] = useState(false);
+
   const navItems = [
     { id: 'checker-section', icon: 'search_check', label: 'Scam Checker' },
     { id: 'tricks-section', icon: 'warning', label: 'Common Tricks' },
     { id: 'rule-section', icon: 'shield', label: 'One Simple Rule' },
-    { id: 'history-section', icon: 'history', label: 'Session Scans', count: historyCount },
+    { id: 'history-section', icon: 'history', label: 'Scan History', count: historyCount },
   ];
 
   const activeCls =
@@ -11,9 +42,29 @@ export default function Sidebar({ activeNav, onSelectNav, historyCount, isDark, 
   const inactiveCls =
     'text-light-on-primary-container dark:text-dark-on-surface-variant hover:bg-light-primary-container dark:hover:bg-dark-surface-container hover:text-light-on-primary dark:hover:text-dark-on-surface';
 
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthMsg('');
+    setAuthBusy(true);
+    try {
+      if (authMode === 'signup') {
+        await onSignUp(email.trim(), password);
+        setAuthMsg('Check your email to confirm or sign in.');
+      } else {
+        await onSignIn(email.trim(), password);
+        setShowAuthForm(false);
+      }
+      setPassword('');
+    } catch (err) {
+      setAuthMsg(err.message || 'Authentication failed.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
   return (
-    <aside className="bg-light-primary dark:bg-dark-surface-container-lowest text-light-on-primary flex flex-col justify-between p-gutter-lg border-b lg:border-b-0 lg:border-r border-light-primary-container dark:border-dark-outline-variant lg:sticky lg:top-0 lg:h-screen">
-      <div className="flex flex-col gap-gutter-xl">
+    <aside className="bg-light-primary dark:bg-dark-surface-container-lowest text-light-on-primary flex flex-col justify-between p-gutter-lg border-b lg:border-b-0 lg:border-r border-light-primary-container dark:border-dark-outline-variant lg:sticky lg:top-0 lg:min-h-screen gap-gutter-lg">
+      <div className="flex flex-col gap-gutter-lg">
         <div className="flex items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm">
             <div
@@ -47,7 +98,7 @@ export default function Sidebar({ activeNav, onSelectNav, historyCount, isDark, 
           </div>
         </div>
 
-        <nav aria-label="Workspace navigation" className="hidden lg:flex flex-col gap-gutter-lg">
+        <nav aria-label="Workspace navigation" className="hidden lg:flex flex-col gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-sm text-light-on-primary-container dark:text-dark-on-surface-variant uppercase px-gutter-sm mb-1">
               Workspace
@@ -57,7 +108,7 @@ export default function Sidebar({ activeNav, onSelectNav, historyCount, isDark, 
                 key={item.id}
                 href={`#${item.id}`}
                 onClick={() => onSelectNav(item.id)}
-                className={`flex items-center justify-between gap-gutter-sm px-gutter-sm py-2.5 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+                className={`flex items-center justify-between gap-gutter-sm px-gutter-sm py-2 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change ${
                   activeNav === item.id ? activeCls : inactiveCls
                 }`}
               >
@@ -81,7 +132,7 @@ export default function Sidebar({ activeNav, onSelectNav, historyCount, isDark, 
             <a
               href="#helpline-section"
               onClick={() => onSelectNav('helpline-section')}
-              className={`flex items-center justify-between gap-gutter-sm px-gutter-sm py-2.5 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+              className={`flex items-center justify-between gap-gutter-sm px-gutter-sm py-2 rounded font-label text-label-lg transition-colors duration-state-change ease-state-change ${
                 activeNav === 'helpline-section' ? activeCls : inactiveCls
               }`}
             >
@@ -95,6 +146,110 @@ export default function Sidebar({ activeNav, onSelectNav, historyCount, isDark, 
             </a>
           </div>
         </nav>
+
+        {/* Privacy & Supabase Auth Controls */}
+        <div className="rounded bg-light-primary-container/60 dark:bg-dark-surface-container border border-light-primary-container dark:border-dark-outline-variant p-gutter-sm flex flex-col gap-gutter-sm">
+          <div className="flex items-center justify-between gap-gutter-xs">
+            <span className="font-label text-label-sm text-light-on-primary dark:text-dark-on-surface uppercase">
+              Account & Privacy
+            </span>
+            {authEnabled && user ? (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="font-label text-label-sm text-light-on-primary-container dark:text-dark-primary underline underline-offset-4"
+              >
+                Sign out
+              </button>
+            ) : (
+              authEnabled && (
+                <button
+                  type="button"
+                  onClick={() => setShowAuthForm((s) => !s)}
+                  className="font-label text-label-sm text-light-on-primary dark:text-dark-primary underline underline-offset-4"
+                >
+                  {showAuthForm ? 'Close' : 'Sign in'}
+                </button>
+              )
+            )}
+          </div>
+
+          {user && (
+            <div className="text-xs text-light-on-primary-container dark:text-dark-on-surface-variant truncate">
+              Signed in as <strong className="text-light-on-primary dark:text-dark-on-surface">{user.email}</strong>
+            </div>
+          )}
+
+          {showAuthForm && !user && authEnabled && (
+            <form onSubmit={handleAuthSubmit} className="flex flex-col gap-1.5">
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                className="w-full rounded px-2 py-1.5 text-xs bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant"
+              />
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password (min 6 chars)"
+                className="w-full rounded px-2 py-1.5 text-xs bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant"
+              />
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="px-2.5 py-1 rounded bg-light-surface-container-lowest text-light-primary font-label text-xs font-bold disabled:opacity-60"
+                >
+                  {authBusy ? 'Please wait...' : authMode === 'signin' ? 'Sign in' : 'Create account'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode((m) => (m === 'signin' ? 'signup' : 'signin'));
+                    setAuthMsg('');
+                  }}
+                  className="text-xs text-light-on-primary-container underline underline-offset-4"
+                >
+                  {authMode === 'signin' ? 'New account?' : 'Have account?'}
+                </button>
+              </div>
+              {authMsg && <p className="text-xs text-light-on-primary-container">{authMsg}</p>}
+            </form>
+          )}
+
+          <label className="flex items-start gap-2 cursor-pointer text-xs text-light-on-primary-container dark:text-dark-on-surface-variant">
+            <input
+              type="checkbox"
+              checked={dontSaveScans}
+              onChange={(e) => onToggleDontSave(e.target.checked)}
+              className="mt-0.5 rounded border-light-outline-variant text-light-primary focus:ring-0"
+            />
+            <span>Don’t save my scans</span>
+          </label>
+
+          {!dontSaveScans && (
+            <div className="flex items-center justify-between gap-2 text-xs text-light-on-primary-container dark:text-dark-on-surface-variant">
+              <label htmlFor="retention-select">Auto-delete after</label>
+              <select
+                id="retention-select"
+                value={retentionDays}
+                onChange={(e) => onChangeRetention(Number(e.target.value))}
+                className="rounded px-1.5 py-0.5 text-xs bg-light-primary dark:bg-dark-surface-container-low text-light-on-primary dark:text-dark-on-surface border border-light-outline-variant/50"
+              >
+                {RETENTION_OPTIONS.map((opt) => (
+                  <option key={opt.days} value={opt.days}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="hidden lg:flex flex-col gap-gutter-md">
@@ -124,7 +279,7 @@ export default function Sidebar({ activeNav, onSelectNav, historyCount, isDark, 
               Private by design
             </span>
             <span className="font-body text-body-md text-light-on-primary-container dark:text-dark-on-surface-variant">
-              Never opens links or saves what you paste.
+              Never opens links. Row Level Security protects your saved scans.
             </span>
           </div>
         </div>

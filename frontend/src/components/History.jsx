@@ -1,5 +1,10 @@
-export default function History({ items, onReload, onClear }) {
+export default function History({ items, onReload, onDelete, onClear, isSignedIn, dontSaveScans, retentionDays }) {
   if (!items || items.length === 0) return null;
+
+  const headingLabel =
+    isSignedIn && !dontSaveScans
+      ? `Your saved scans (auto-delete: ${retentionDays}d)`
+      : 'Checks in this session (not saved)';
 
   return (
     <section
@@ -16,11 +21,8 @@ export default function History({ items, onReload, onClear }) {
             history
           </span>
           <h2 id="history-heading" className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-            Checks in this session
+            {headingLabel}
           </h2>
-          <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            (cleared on refresh)
-          </span>
         </div>
 
         <button
@@ -28,7 +30,7 @@ export default function History({ items, onReload, onClear }) {
           onClick={onClear}
           className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant underline underline-offset-4 hover:text-light-on-surface dark:hover:text-dark-on-surface"
         >
-          Clear log
+          Clear all
         </button>
       </div>
 
@@ -52,6 +54,7 @@ export default function History({ items, onReload, onClear }) {
                 </span>
                 <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {item.tabLabel} · {item.category} · {item.time}
+                  {item.savedToCloud ? ' · Saved' : ' · Local only'}
                 </span>
               </div>
 
@@ -66,6 +69,15 @@ export default function History({ items, onReload, onClear }) {
                 >
                   Reload
                 </button>
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={() => onDelete(item)}
+                    className="font-label text-label-sm text-danger dark:text-dark-tertiary hover:underline underline-offset-4"
+                  >
+                    Delete
+                  </button>
+                )}
               </div>
             </li>
           );
