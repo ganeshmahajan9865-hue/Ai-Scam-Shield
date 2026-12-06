@@ -4,28 +4,25 @@ A privacy-first web platform for analyzing suspicious messages, website links, e
 
 ## Project Structure
 
-- [frontend/](frontend/) – Static UI ([index.html](frontend/index.html), [styles.css](frontend/styles.css), [app.js](frontend/app.js))
+- [frontend/](frontend/) – React (Vite + Tailwind CSS) application
+  - `src/components/`: `Sidebar`, `Header`, `Tabs`, `InputBox`, `ResultCard`, `Reasons`, `Actions`, `History`, `Learn`
+  - `src/utils/analyzer.js`: Client-side threat pattern and link inspection engine
 - [backend/](backend/) – Python FastAPI backend ([main.py](backend/main.py), [requirements.txt](backend/requirements.txt))
 - [.env.example](.env.example) – Environment variable template (copy to `.env` for local keys; `.env` is gitignored)
 
 ## Local Setup
 
-### 1. Activate the Python virtual environment
+### 1. Run the frontend (React + Vite)
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+### 2. Activate the Python virtual environment & run the backend (optional)
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-```
-
-### 2. Run the frontend
-
-Serve [frontend/](frontend/) with any static file server:
-
-```powershell
-python -m http.server 8080 --directory frontend
-```
-
-### 3. Run the backend (optional)
-
-```powershell
 uvicorn backend.main:app --reload --port 8000
 ```
