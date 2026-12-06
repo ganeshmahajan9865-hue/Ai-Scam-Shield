@@ -89,8 +89,8 @@ export default function Actions({ actions, isSignedIn, onSubmitFeedback }) {
       </article>
 
       <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-        This is a helpful guide, not a guarantee. No tool can spot every scam. If something feels wrong, trust that
-        feeling and check with the real company.
+        This is a helpful guide, not a guarantee of safety. If anything feels potentially suspicious, verify with the
+        real company directly.
       </p>
     </>
   );

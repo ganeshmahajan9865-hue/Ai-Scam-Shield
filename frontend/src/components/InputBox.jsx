@@ -1,4 +1,5 @@
-import { TAB_CONFIG } from '../utils/analyzer';
+import { useRef } from 'react';
+import { MAX_TEXT_LENGTH, MAX_WEBSITE_LENGTH, TAB_CONFIG } from '../utils/analyzer';
 
 const READY_CAPABILITIES = [
   {
@@ -27,14 +28,34 @@ const READY_CAPABILITIES = [
   },
 ];
 
-export default function InputBox({ activeTab, value, onChange, onClear, onSubmit, inputRef, showReadyState }) {
+export default function InputBox({
+  activeTab,
+  value,
+  onChange,
+  onClear,
+  onSubmit,
+  onUploadFile,
+  isLoading,
+  inputRef,
+  showReadyState,
+}) {
   const cfg = TAB_CONFIG[activeTab];
-  const charText = value.length === 1 ? '1 char' : `${value.length} chars`;
+  const maxLen = activeTab === 'web' ? MAX_WEBSITE_LENGTH : MAX_TEXT_LENGTH;
+  const charText = `${value.length.toLocaleString()} / ${maxLen.toLocaleString()} chars`;
+  const fileRef = useRef(null);
 
   const handleKeyDown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       onSubmit();
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file && onUploadFile) {
+      onUploadFile(file);
     }
   };
 
@@ -64,8 +85,9 @@ export default function InputBox({ activeTab, value, onChange, onClear, onSubmit
             id="inp"
             ref={inputRef}
             rows={7}
+            maxLength={maxLen}
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => onChange(e.target.value.slice(0, maxLen))}
             onKeyDown={handleKeyDown}
             placeholder={cfg.placeholder}
             className="w-full min-h-[220px] rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg font-body text-lg leading-relaxed text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-outline focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary focus:outline-none resize-y"
@@ -75,9 +97,33 @@ export default function InputBox({ activeTab, value, onChange, onClear, onSubmit
             <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               We never open your link or save what you paste.
             </span>
-            <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Ctrl + Enter to scan
-            </span>
+            <div className="flex items-center gap-gutter-md">
+              {onUploadFile && (
+                <>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept=".txt,.eml,.csv,text/plain,text/csv,message/rfc822"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => fileRef.current?.click()}
+                    className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary dark:text-dark-primary underline underline-offset-4 disabled:opacity-60"
+                  >
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                      upload_file
+                    </span>
+                    <span>Upload .txt / .eml / .csv (max 256 KB)</span>
+                  </button>
+                </>
+              )}
+              <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Ctrl + Enter to scan
+              </span>
+            </div>
           </div>
         </div>
       </article>

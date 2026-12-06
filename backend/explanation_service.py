@@ -7,6 +7,7 @@ Gemini must not invent a score or claim anything beyond the supplied evidence.
 
 import json
 import os
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -55,8 +56,8 @@ def _fallback_explanation(
     if language == "hi":
         if level == "danger":
             summary = (
-                f"इस जांच में जोखिम स्कोर {score}/100 आया है, जो बहुत अधिक जोखिम दिखाता है। "
-                "पाए गए मुख्य संकेतों के अनुसार इसमें धोखाधड़ी के साफ लक्षण हैं, इसलिए कोई भी कार्रवाई न करें।"
+                f"इस जांच में जोखिम स्कोर {score}/100 आया है और यह संभावित रूप से संदिग्ध व उच्च जोखिम वाला है। "
+                "पाए गए संकेतों के अनुसार इसमें धोखाधड़ी के लक्षण हैं, इसलिए कोई भी कार्रवाई न करें।"
             )
             steps = [
                 "किसी भी लिंक पर क्लिक न करें और न ही कोई अटैचमेंट खोलें।",
@@ -66,7 +67,7 @@ def _fallback_explanation(
             ]
         elif level == "warning":
             summary = (
-                f"इस जांच में जोखिम स्कोर {score}/100 आया है, जिसका अर्थ है कि कुछ संदिग्ध संकेत मिले हैं। "
+                f"इस जांच में जोखिम स्कोर {score}/100 आया है और यह सामग्री संभावित रूप से संदिग्ध है। "
                 "कोई भी कदम उठाने से पहले आधिकारिक स्रोत से जांच जरूर करें।"
             )
             steps = [
@@ -76,8 +77,8 @@ def _fallback_explanation(
             ]
         else:
             summary = (
-                f"इस जांच में जोखिम स्कोर {score}/100 रहा और कोई बड़ा खतरे का संकेत नहीं मिला। "
-                "फिर भी सावधानी रखें, क्योंकि कोई भी टूल हर धोखाधड़ी को नहीं पकड़ सकता।"
+                f"इस जांच में जोखिम स्कोर {score}/100 रहा और कोई बड़ा संदिग्ध संकेत नहीं मिला। "
+                "यह सुरक्षित होने की गारंटी नहीं है—सावधानी रखें क्योंकि कोई भी टूल हर धोखाधड़ी नहीं पकड़ सकता।"
             )
             steps = [
                 "केवल उन्हीं लोगों के लिंक खोलें जिन पर आपको पूरा भरोसा हो।",
@@ -89,7 +90,7 @@ def _fallback_explanation(
     if language == "mr":
         if level == "danger":
             summary = (
-                f"या तपासणीत जोखीम स्कोअर {score}/100 आला असून ही अतिशय संशयास्पद बाब दिसते. "
+                f"या तपासणीत जोखीम स्कोअर {score}/100 आला असून ही बाब संभाव्यतः संशयास्पद व धोकादायक आहे. "
                 "सापडलेल्या लक्षणांनुसार यात फसवणुकीची चिन्हे आहेत, त्यामुळे कोणतीही कृती करू नका."
             )
             steps = [
@@ -100,7 +101,7 @@ def _fallback_explanation(
             ]
         elif level == "warning":
             summary = (
-                f"या तपासणीत जोखीम स्कोअर {score}/100 आला असून काही सावधगिरीची लक्षणे आढळली आहेत. "
+                f"या तपासणीत जोखीम स्कोअर {score}/100 आला असून ही बाब संभाव्यतः संशयास्पद वाटते. "
                 "पुढील पाऊल उचलण्यापूर्वी अधिकृत कंपनीकडून खात्री करून घ्या."
             )
             steps = [
@@ -110,8 +111,8 @@ def _fallback_explanation(
             ]
         else:
             summary = (
-                f"या तपासणीत जोखीम स्कोअर {score}/100 असून कोणताही मोठा धोक्याचा संकेत आढळला नाही. "
-                "तरीही काळजी घ्या, कारण कोणतेही साधन सर्व प्रकारची फसवणूक ओळखू शकत नाही."
+                f"या तपासणीत जोखीम स्कोअर {score}/100 असून मोठा संशयास्पद संकेत आढळला नाही. "
+                "मात्र ही सुरक्षिततेची हमी नाही—काळजी घ्या कारण कोणतेही साधन सर्व फसवणूक ओळखू शकत नाही."
             )
             steps = [
                 "फक्त ओळखीच्या आणि विश्वासू लोकांकडून आलेल्याच लिंक्स उघडा.",
@@ -123,7 +124,7 @@ def _fallback_explanation(
     # English fallback
     if level == "danger":
         summary = (
-            f"This check produced a high risk score of {score}/100 based on the warning signs detected. "
+            f"This check scored {score}/100 and is potentially suspicious with strong scam indicators. "
             f"{joined or 'Multiple scam indicators were triggered.'} Avoid replying, clicking links, or sending money."
         )
         steps = [
@@ -135,7 +136,7 @@ def _fallback_explanation(
         ]
     elif level == "warning":
         summary = (
-            f"This check produced a caution risk score of {score}/100 because some warning signs were found. "
+            f"This check scored {score}/100 and looks potentially suspicious because some warning signs were found. "
             f"{joined or 'Review the flagged signals carefully.'} Verify independently with the official organization before acting."
         )
         steps = [
@@ -146,8 +147,8 @@ def _fallback_explanation(
         ]
     else:
         summary = (
-            f"This check produced a low risk score of {score}/100 with no major warning signs found. "
-            "Still stay alert, as automated checks cannot guarantee safety or catch every scam."
+            f"This check scored {score}/100 with no major warning signs found, though automated checks cannot promise safety. "
+            "If anything still feels potentially suspicious, verify independently with the real organization."
         )
         steps = [
             "Still, only click links from people you know and trust.",
@@ -193,7 +194,8 @@ def generate_explanation(
         "3. Use ONLY the provided findings JSON (risk_score_out_of_100, risk_level, and findings). "
         "Do NOT invent, change, or estimate a different score. "
         "Do NOT claim any brand names, URLs, sender addresses, or facts not present in the findings JSON.\n"
-        "4. When risk_level is 'warning' or 'danger', include reporting via cybercrime.gov.in or helpline 1930 in next_steps."
+        "4. NEVER say 'guaranteed safe' or imply safety is guaranteed. Describe risky or uncertain items as 'potentially suspicious'.\n"
+        "5. When risk_level is 'warning' or 'danger', include reporting via cybercrime.gov.in or helpline 1930 in next_steps."
     )
 
     model_name = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
@@ -211,7 +213,12 @@ def generate_explanation(
         )
         parsed = json.loads(response.text)
         summary = str(parsed.get("summary") or "").strip()
-        next_steps = [str(step).strip() for step in (parsed.get("next_steps") or []) if str(step).strip()]
+        summary = re.sub(r"\bguaranteed\s+safe\b", "verified safe (no tool can promise safety)", summary, flags=re.IGNORECASE)
+        next_steps = [
+            re.sub(r"\bguaranteed\s+safe\b", "verified safe (no tool can promise safety)", str(step).strip(), flags=re.IGNORECASE)
+            for step in (parsed.get("next_steps") or [])
+            if str(step).strip()
+        ]
         if summary and next_steps:
             return ExplanationData(
                 summary=summary,

@@ -281,18 +281,18 @@ def combine_risk_scores(
 
     if final_score >= 60:
         level: Literal["safe", "warning", "danger"] = "danger"
-        verdict_title = "Very likely a scam"
-        verdict_subtitle = "Several warning signs found. Don’t respond or click anything."
+        verdict_title = "Very likely a scam (potentially suspicious)"
+        verdict_subtitle = "Several potentially suspicious warning signs found. Don’t respond or click anything."
         verdict_icon = "gpp_bad"
     elif final_score >= 30:
         level = "warning"
-        verdict_title = "Be careful"
-        verdict_subtitle = "Some warning signs found. Check with the real company before you act."
+        verdict_title = "Potentially suspicious"
+        verdict_subtitle = "Potentially suspicious signs found. Check with the real company before you act."
         verdict_icon = "warning"
     else:
         level = "safe"
         verdict_title = "No major warning signs found"
-        verdict_subtitle = "This doesn’t look risky, but stay careful. We can’t catch everything."
+        verdict_subtitle = "This does not look potentially suspicious, though no tool can guarantee safety. Stay careful."
         verdict_icon = "verified_user"
 
     if ml_score is not None and ml_score >= 65 and not reasons:

@@ -2,8 +2,12 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 
+MAX_TEXT_INPUT_LENGTH = 10_000
+MAX_WEBSITE_INPUT_LENGTH = 2_048
+
+
 class ScanRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=20000, description="Content or URL to scan")
+    text: str = Field(..., min_length=1, max_length=MAX_TEXT_INPUT_LENGTH, description="Content or URL to scan")
     language: Literal["en", "hi", "mr"] = Field(default="en", description="Explanation language")
 
     @field_validator("text")

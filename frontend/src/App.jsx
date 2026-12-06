@@ -10,7 +10,7 @@ import Learn from './components/Learn';
 import DashboardPage from './components/DashboardPage';
 import HistoryPage from './components/HistoryPage';
 import LearnPage from './components/LearnPage';
-import { API_BASE_URL, TAB_CONFIG, scanWithApi } from './utils/analyzer';
+import { API_BASE_URL, TAB_CONFIG, scanFileWithApi, scanWithApi } from './utils/analyzer';
 import {
   clearOwnScans,
   deleteOwnScan,
@@ -134,6 +134,43 @@ export default function App() {
       setApiError(
         `Could not reach ScamShield API at ${API_BASE_URL} (${err.message}). Make sure the FastAPI server is running.`
       );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleUploadFile = async (file) => {
+    setIsLoading(true);
+    setApiError('');
+    try {
+      const analysis = await scanFileWithApi(file, activeTab, language);
+      setInputText(analysis.fullText || '');
+      let savedRow = null;
+      if (user && !dontSaveScans) {
+        try {
+          savedRow = await saveScanWithIndicators(user.id, analysis, retentionDays);
+        } catch {
+          // Ignore privacy trigger/offline save failure
+        }
+      }
+      setResult({ ...analysis, dbScanId: savedRow?.id || null });
+      const entry = {
+        id: savedRow?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        dbId: savedRow?.id || null,
+        tab: activeTab,
+        tabLabel: TAB_CONFIG[activeTab].shortLabel,
+        score: analysis.score,
+        level: analysis.level,
+        category: analysis.category,
+        fullText: analysis.fullText,
+        snippet: analysis.fullText.length > 64 ? `${analysis.fullText.slice(0, 64)}…` : analysis.fullText,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        savedToCloud: Boolean(savedRow?.id),
+      };
+      setHistory((prev) => [entry, ...prev].slice(0, 50));
+    } catch (err) {
+      setResult(null);
+      setApiError(err.message || 'Upload failed.');
     } finally {
       setIsLoading(false);
     }
@@ -295,6 +332,8 @@ export default function App() {
                   onChange={setInputText}
                   onClear={handleClear}
                   onSubmit={() => runAnalysis(inputText, activeTab)}
+                  onUploadFile={handleUploadFile}
+                  isLoading={isLoading}
                   inputRef={inputRef}
                   showReadyState={!result && !apiError}
                 />

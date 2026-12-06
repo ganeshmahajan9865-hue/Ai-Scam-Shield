@@ -1,10 +1,29 @@
-export const API_BASE_URL = (import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+const rawApiBase = (import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+export const API_BASE_URL =
+  typeof window !== 'undefined' &&
+  window.location?.protocol === 'https:' &&
+  rawApiBase.startsWith('http://') &&
+  !/^http:\/\/(localhost|127\.0\.0\.1)\b/i.test(rawApiBase)
+    ? rawApiBase.replace(/^http:\/\//, 'https://')
+    : rawApiBase;
+
+export const MAX_TEXT_LENGTH = 10000;
+export const MAX_WEBSITE_LENGTH = 2048;
+export const MAX_UPLOAD_BYTES = 262144; // 256 KB
+export const ALLOWED_UPLOAD_EXTENSIONS = ['.txt', '.eml', '.csv'];
 
 const TAB_TO_ENDPOINT = {
   msg: '/scan/message',
   web: '/scan/website',
   mail: '/scan/email',
   offer: '/scan/offer',
+};
+
+const TAB_TO_CHANNEL = {
+  msg: 'message',
+  web: 'website',
+  mail: 'email',
+  offer: 'offer',
 };
 
 export const TAB_CONFIG = {
@@ -134,14 +153,7 @@ export const LANGUAGE_OPTIONS = [
   { code: 'mr', label: 'मराठी (Marathi)' },
 ];
 
-export async function scanWithApi(text, tab, language = 'en') {
-  const endpoint = TAB_TO_ENDPOINT[tab] || '/scan/message';
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, language }),
-  });
-
+async function parseApiResponse(response, originalText, tab) {
   if (!response.ok) {
     let detail = `Server returned status ${response.status}`;
     try {
@@ -154,15 +166,60 @@ export async function scanWithApi(text, tab, language = 'en') {
   }
 
   const data = await response.json();
+  const textForHighlight = originalText || '';
   const highlight =
-    tab !== 'web' && Array.isArray(data.highlights) && data.highlights.length > 0
-      ? buildHighlightSegments(text, data.highlights)
+    tab !== 'web' && Array.isArray(data.highlights) && data.highlights.length > 0 && textForHighlight
+      ? buildHighlightSegments(textForHighlight, data.highlights)
       : { segments: [], count: 0 };
 
   return {
     ...data,
     tab,
-    fullText: text,
+    fullText: textForHighlight,
     highlight,
   };
+}
+
+export async function scanWithApi(text, tab, language = 'en') {
+  const maxLen = tab === 'web' ? MAX_WEBSITE_LENGTH : MAX_TEXT_LENGTH;
+  if (text.length > maxLen) {
+    throw new Error(`Input exceeds the ${maxLen.toLocaleString()} character limit.`);
+  }
+
+  const endpoint = TAB_TO_ENDPOINT[tab] || '/scan/message';
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, language }),
+  });
+
+  return parseApiResponse(response, text, tab);
+}
+
+export async function scanFileWithApi(file, tab, language = 'en') {
+  if (!file) throw new Error('No file selected.');
+  const lowerName = file.name.toLowerCase();
+  const hasValidExt = ALLOWED_UPLOAD_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+  if (!hasValidExt) {
+    throw new Error('Only .txt, .eml, and .csv files are allowed.');
+  }
+  if (file.size === 0) {
+    throw new Error('Uploaded file is empty.');
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('Uploaded file exceeds the 256 KB size limit.');
+  }
+
+  const previewText = (await file.text()).trim().slice(0, MAX_TEXT_LENGTH);
+  const form = new FormData();
+  form.append('file', file);
+  form.append('channel', TAB_TO_CHANNEL[tab] || 'message');
+  form.append('language', language);
+
+  const response = await fetch(`${API_BASE_URL}/scan/upload`, {
+    method: 'POST',
+    body: form,
+  });
+
+  return parseApiResponse(response, previewText, tab);
 }

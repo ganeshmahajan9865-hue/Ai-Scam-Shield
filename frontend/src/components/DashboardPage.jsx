@@ -78,25 +78,25 @@ export default function DashboardPage({ items, onOpenChecker, onOpenHistory, isS
 
         <article className="rounded-lg border border-danger/40 bg-danger-container/50 dark:border-dark-tertiary/40 dark:bg-dark-tertiary-container/30 p-gutter-lg flex flex-col gap-1">
           <span className="font-label text-label-sm text-on-danger-container dark:text-dark-on-tertiary-container uppercase">
-            Risky results
+            Potentially suspicious
           </span>
           <span className="font-headline text-display-lg-mobile text-danger dark:text-dark-tertiary tabular-nums">
             {riskyCount}
           </span>
           <span className="font-body text-xs text-on-danger-container dark:text-dark-on-tertiary-container">
-            {riskyPct}% flagged caution or likely scam
+            {riskyPct}% flagged potentially suspicious or scam
           </span>
         </article>
 
         <article className="rounded-lg border border-safe/40 bg-safe-container/50 dark:border-emerald-500/40 dark:bg-safe/15 p-gutter-lg flex flex-col gap-1">
           <span className="font-label text-label-sm text-on-safe-container dark:text-emerald-200 uppercase">
-            Safe results
+            Low-risk results
           </span>
           <span className="font-headline text-display-lg-mobile text-safe dark:text-emerald-300 tabular-nums">
             {safeCount}
           </span>
           <span className="font-body text-xs text-on-safe-container dark:text-emerald-200">
-            No major warning signs
+            No major signs (no safety guarantee)
           </span>
         </article>
 
